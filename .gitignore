@@ -1,0 +1,69 @@
+# Build output
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+[Ww][Ii][Nn]32/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+artifacts/
+publish/
+*.pdb
+*.cache
+*.tlog
+*.lastbuildstate
+*.FileListAbsolute.txt
+
+# .NET / Visual Studio / Rider
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.csproj.user
+*.VC.db
+*.VC.opendb
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+TestResults/
+[Bb]enchmarkDotNet.Artifacts/
+coverage*.json
+coverage*.xml
+coverage*.info
+
+# NuGet
+*.nupkg
+*.snupkg
+packages/
+.nuget/
+
+# Local native runtime payload (fetched with scripts/fetch-mpv.ps1)
+runtime/mpv/*.exe
+runtime/mpv/*.dll
+runtime/mpv/*.pdb
+runtime/mpv/*.txt
+
+# Local development tools and generated test media
+tools/
+
+# OS / editor temp
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+.DS_Store
+*.swp
+*.tmp
+*.bak
+*.log
+
+# Secrets / local configuration
+*.secrets.json
+.env
+.env.*
