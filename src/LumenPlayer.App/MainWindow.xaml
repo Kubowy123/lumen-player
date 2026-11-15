@@ -73,9 +73,13 @@
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource IconButton}" Command="{Binding AddFilesCommand}"
-                                ToolTip="Dodaj pliki do playlisty" Content="&#xE710;" FontFamily="{StaticResource App.IconFont}" FontSize="14" />
+                                ToolTip="Dodaj pliki do playlisty" AutomationProperties.Name="Dodaj pliki do playlisty">
+                            <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="14" />
+                        </Button>
                         <Button Style="{StaticResource IconButton}" Command="{Binding AddFolderCommand}"
-                                ToolTip="Dodaj folder" Content="&#xED25;" FontFamily="{StaticResource App.IconFont}" FontSize="14" />
+                                ToolTip="Dodaj folder" AutomationProperties.Name="Dodaj folder">
+                            <TextBlock Text="&#xED25;" Style="{StaticResource IconText}" FontSize="14" />
+                        </Button>
                     </StackPanel>
 
                     <StackPanel x:Name="TitleBarMiddle" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
@@ -1209,8 +1213,17 @@
                                 <TextBlock Text="&#xE892;" Style="{StaticResource IconText}" FontSize="16" />
                             </Button>
                             <Button Style="{StaticResource IconButton}" Command="{Binding SeekBackwardCommand}"
-                                    ToolTip="Cofnij 5 s (←)" Width="36" Height="38">
-                                <TextBlock Text="&#xE8B3;" Style="{StaticResource IconText}" FontSize="15" />
+                                    ToolTip="Cofnij 5 s (←)" AutomationProperties.Name="Cofnij 5 sekund" Width="36" Height="38">
+                                <Grid Width="24" Height="22">
+                                    <TextBlock Text="&#xE7A6;" Style="{StaticResource IconText}" FontSize="18"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource App.Surface}" CornerRadius="4" MinWidth="11" Height="11"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-1,0">
+                                        <TextBlock Text="5" FontSize="8" FontWeight="Bold"
+                                                   Foreground="{StaticResource App.Accent}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
                             </Button>
                             <Button x:Name="PlayButton" Command="{Binding PlayPauseCommand}" ToolTip="{Binding PlayPauseTooltip}"
                                     Width="48" Height="48" Margin="6,0" Cursor="Hand" Focusable="False">
@@ -1233,8 +1246,17 @@
                                 </Button.Template>
                             </Button>
                             <Button Style="{StaticResource IconButton}" Command="{Binding SeekForwardCommand}"
-                                    ToolTip="Przewiń 5 s (→)" Width="36" Height="38">
-                                <TextBlock Text="&#xE8B2;" Style="{StaticResource IconText}" FontSize="15" />
+                                    ToolTip="Przewiń 5 s (→)" AutomationProperties.Name="Przewiń 5 sekund" Width="36" Height="38">
+                                <Grid Width="24" Height="22">
+                                    <TextBlock Text="&#xE7A7;" Style="{StaticResource IconText}" FontSize="18"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    <Border Background="{StaticResource App.Surface}" CornerRadius="4" MinWidth="11" Height="11"
+                                            HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-1,0">
+                                        <TextBlock Text="5" FontSize="8" FontWeight="Bold"
+                                                   Foreground="{StaticResource App.Accent}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
                             </Button>
                             <Button Style="{StaticResource IconButton}" Command="{Binding NextCommand}" AutomationProperties.Name="Następny materiał"
                                     ToolTip="Następny (Ctrl+→)" Width="42" Height="38">
