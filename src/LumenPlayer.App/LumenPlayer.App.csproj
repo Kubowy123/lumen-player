@@ -11,6 +11,30 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <AssemblyName>LumenPlayer</AssemblyName>
+    <RootNamespace>LumenPlayer.App</RootNamespace>
+    <ApplicationIcon>Assets\lumen.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Authors>Lumen Player</Authors>
+    <Product>Lumen Player</Product>
+    <Description>Zaawansowany odtwarzacz multimedialny dla Windows (mpv + WPF).</Description>
+    <SatelliteResourceLanguages>pl;en</SatelliteResourceLanguages>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\lumen.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- Silnik mpv jest dostarczany obok aplikacji jako osobny proces. -->
+  <ItemGroup>
+    <None Include="..\..\runtime\mpv\**\*"
+          Link="mpv\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

@@ -1,0 +1,173 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Input;
+using LumenPlayer.App.Infrastructure;
+using LumenPlayer.App.ViewModels;
+using LumenPlayer.Core.Models;
+using Microsoft.Win32;
+
+namespace LumenPlayer.App;
+
+public partial class SettingsWindow : Window
+{
+    private readonly SettingsViewModel _model;
+    private readonly AppServices _services;
+
+    public SettingsWindow(SettingsViewModel model, AppServices services)
+    {
+        _model = model;
+        _services = services;
+        InitializeComponent();
+        DataContext = _model;
+        VersionText.Text = $"{AppInfo.Name} {AppInfo.VersionDisplay}";
+        EnginePathText.Text = _services.MpvPath ?? "Nie znaleziono mpv.exe";
+        MpvStateText.Text = _services.MpvPath is null
+            ? "Silnik mpv nie jest dostępny. Umieść mpv.exe w folderze „mpv” obok aplikacji."
+            : "Silnik mpv jest gotowy.";
+        DataPathText.Text = _services.Paths.RootDirectory;
+        ScreenshotPathText.Text = _services.Settings.ScreenshotDirectory;
+
+        Loaded += (_, _) =>
+        {
+            _model.SelectedHardware = HardwareOption.All.FirstOrDefault(o => o.Mode == _services.Settings.HardwareDecoding)
+                                      ?? HardwareOption.All[0];
+            HardwareCombo.SelectedItem = _model.SelectedHardware;
+            UpdateHardwareDescription();
+        };
+    }
+
+    private void UpdateHardwareDescription()
+    {
+        HardwareDescription.Text = _model.SelectedHardware.Description;
+    }
+
+    private void HardwareCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_model.SelectedHardware is null) return;
+        UpdateHardwareDescription();
+    }
+
+    private void TitleBar_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ChangedButton != MouseButton.Left) return;
+        try
+        {
+            DragMove();
+        }
+        catch (InvalidOperationException)
+        {
+            // ignore
+        }
+    }
+
+    private void ShortcutBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        var key = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (key is Key.Tab or Key.Escape) return;
+
+        if (key is Key.Back or Key.Delete)
+        {
+            if (sender is System.Windows.Controls.TextBox box && box.DataContext is ShortcutEditorViewModel shortcut)
+            {
+                e.Handled = true;
+                shortcut.Gesture = string.Empty;
+                shortcut.Error = "Skrót nie może być pusty";
+            }
+
+            return;
+        }
+
+        if (!ShortcutFormatter.IsValid(key)) return;
+
+        if (sender is System.Windows.Controls.TextBox textBox && textBox.DataContext is ShortcutEditorViewModel editor)
+        {
+            e.Handled = true;
+            var gesture = ShortcutFormatter.ToStorage(key, Keyboard.Modifiers);
+            editor.Gesture = gesture;
+            editor.Error = null;
+        }
+    }
+
+    private void ResetShortcuts_Click(object sender, RoutedEventArgs e)
+    {
+        _model.ResetShortcuts();
+    }
+
+    private void BrowseScreenshotFolder_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Wybierz folder zrzutów ekranu",
+            InitialDirectory = Directory.Exists(_model.ScreenshotDirectory)
+                ? _model.ScreenshotDirectory
+                : Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            _model.ScreenshotDirectory = dialog.FolderName;
+            ScreenshotPathText.Text = dialog.FolderName;
+            FolderBox.Text = dialog.FolderName;
+        }
+    }
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {
+        OpenPath(_services.Paths.RootDirectory);
+    }
+
+    private void OpenLogsFolder_Click(object sender, RoutedEventArgs e)
+    {
+        OpenPath(_services.Paths.LogsDirectory);
+    }
+
+    private static void OpenPath(string path)
+    {
+        try
+        {
+            Directory.CreateDirectory(path);
+            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+        }
+        catch
+        {
+            // ignore
+        }
+    }
+
+    private void Cancel_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+    }
+
+    private void Save_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_model.Validate(out var error))
+        {
+            MessageBox.Show(this, error ?? "Ustawienia są nieprawidłowe.", AppInfo.Name,
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_model.ScreenshotDirectory) &&
+            !Directory.Exists(_model.ScreenshotDirectory))
+        {
+            try
+            {
+                Directory.CreateDirectory(_model.ScreenshotDirectory);
+            }
+            catch
+            {
+                MessageBox.Show(this, "Nie można utworzyć wybranego folderu zrzutów ekranu.",
+                    AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+        }
+
+        DialogResult = true;
+    }
+
+    private void Close_Click(object sender, RoutedEventArgs e)
+    {
+        DialogResult = false;
+    }
+}
