@@ -1153,37 +1153,53 @@
                             </Button>
                             <Border Width="1" Height="20" Background="{StaticResource App.Border}" Margin="6,0" />
                             <Button Style="{StaticResource IconButton}" Command="{Binding ToggleShuffleCommand}" AutomationProperties.Name="Odtwarzanie losowe"
-                                    ToolTip="Odtwarzanie losowe">
-                                <TextBlock Text="&#xE8B1;" FontSize="14">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
-                                            <Setter Property="Foreground" Value="{StaticResource App.TextMuted}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsShuffle}" Value="True">
-                                                    <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                    ToolTip="{Binding PlaybackModeText}">
+                                <Grid Width="20" Height="20">
+                                    <TextBlock Text="&#xE8B1;" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                <Setter Property="Foreground" Value="{StaticResource App.TextMuted}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding IsShuffle}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Ellipse Width="6" Height="6" Fill="{StaticResource App.Accent}"
+                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-1,0"
+                                             Visibility="{Binding IsShuffle, Converter={StaticResource BoolToVisibility}}" />
+                                </Grid>
                             </Button>
                             <Button Style="{StaticResource IconButton}" Command="{Binding CycleRepeatCommand}" AutomationProperties.Name="Tryb powtarzania"
                                     ToolTip="{Binding RepeatModeTooltip}">
-                                <TextBlock Text="{Binding RepeatModeGlyph}" FontSize="14">
-                                    <TextBlock.Style>
-                                        <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
-                                            <Setter Property="Foreground" Value="{StaticResource App.TextMuted}" />
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding RepeatMode}" Value="All">
-                                                    <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding RepeatMode}" Value="One">
-                                                    <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </TextBlock.Style>
-                                </TextBlock>
+                                <Grid Width="20" Height="20">
+                                    <TextBlock Text="{Binding RepeatModeGlyph}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource IconText}">
+                                                <Setter Property="Foreground" Value="{StaticResource App.TextMuted}" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding RepeatMode}" Value="All">
+                                                        <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding RepeatMode}" Value="One">
+                                                        <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <Ellipse Width="6" Height="6" Fill="{StaticResource App.Accent}"
+                                             HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-1,-1,0"
+                                             Visibility="{Binding RepeatMode, Converter={StaticResource EqualityToVisibility}, ConverterParameter=All}" />
+                                    <Border Background="{StaticResource App.Accent}" CornerRadius="5" Width="10" Height="10"
+                                            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-2,-2,0"
+                                            Visibility="{Binding RepeatMode, Converter={StaticResource EqualityToVisibility}, ConverterParameter=One}">
+                                        <TextBlock Text="1" FontSize="8" FontWeight="Bold" Foreground="#1B1305"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                    </Border>
+                                </Grid>
                             </Button>
                         </StackPanel>
 

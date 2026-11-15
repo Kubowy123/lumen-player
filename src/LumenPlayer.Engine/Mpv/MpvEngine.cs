@@ -517,6 +517,10 @@ public sealed class MpvEngine : IAsyncDisposable
     public Task SetVolumeAsync(double volume) => SetPropertyAsync(MpvProperties.Volume, Math.Clamp(Math.Round(volume), 0, 130));
     public Task SetMuteAsync(bool muted) => SetPropertyAsync(MpvProperties.Mute, muted);
     public Task SetPitchCorrectionAsync(bool enabled) => SetPropertyAsync(MpvProperties.AudioPitchCorrection, enabled);
+
+    /// <summary>Natywne zapętlenie bieżącego pliku (tryb „powtarzaj jeden”).</summary>
+    public Task SetLoopFileAsync(bool enabled) =>
+        SetPropertyAsync("loop-file", enabled ? "inf" : "no");
     public Task SetAudioDelayAsync(double seconds) => SetPropertyAsync(MpvProperties.AudioDelay, Math.Clamp(seconds, -10, 10));
 
     public async Task SetSubtitleTrackAsync(int? trackId)

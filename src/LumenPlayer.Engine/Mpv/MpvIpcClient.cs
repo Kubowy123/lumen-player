@@ -243,6 +243,13 @@ public sealed class MpvIpcClient : IAsyncDisposable
         var propertyName = root.TryGetProperty("name", out var nameElement) ? nameElement.GetString() : null;
         JsonElement? data = root.TryGetProperty("data", out var payload) ? payload.Clone() : null;
 
+        // mpv umieszcza „reason”/„error” zdarzenia end-file na najwyższym poziomie
+        // obiektu zdarzenia (bez zagnieżdżonego „data”).
+        if (string.Equals(eventName, "end-file", StringComparison.Ordinal))
+        {
+            data = root.Clone();
+        }
+
         try
         {
             EventReceived?.Invoke(this, new MpvIpcEvent(eventName, id, propertyName, data));

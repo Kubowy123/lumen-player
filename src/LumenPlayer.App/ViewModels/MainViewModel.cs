@@ -40,6 +40,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _statsTimer;
     private readonly DispatcherTimer _historyTimer;
     private readonly Dictionary<string, object> _pendingProperties = new(StringComparer.Ordinal);
+    private readonly PlaybackHistory _playbackHistory = new();
+    private readonly ShuffleQueue _shuffleQueue;
+    private bool _navigating;
 
     private MpvEngine? _engine;
     private IntPtr _videoHandle;
@@ -126,6 +129,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _services = services;
         _logger = services.Logger;
         _dispatcher = Dispatcher.CurrentDispatcher;
+        _shuffleQueue = new ShuffleQueue(_random);
         StartupFile = startupFile;
         var settings = services.Settings;
 
@@ -192,6 +196,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CreateEqBands(settings);
         RefreshEqPresets(settings.EqPresetName);
         LoadPlaylistFromDisk();
+        InitializePlaybackModeState();
         InitializeCommands();
     }
 
@@ -960,12 +965,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         get => _isShuffle;
         set
         {
-            if (SetProperty(ref _isShuffle, value))
+            if (!SetProperty(ref _isShuffle, value)) return;
+            _services.Settings.Shuffle = value;
+            OnPropertyChanged(nameof(PlaybackModeText));
+            if (value)
             {
-                _services.Settings.Shuffle = value;
-                ScheduleSave();
-                ShowToast(value ? "Odtwarzanie losowe: włączone" : "Odtwarzanie losowe: wyłączone", osd: false);
+                ResetShuffleState();
             }
+            else
+            {
+                _shuffleQueue.Clear();
+                _playbackHistory.Reset(EffectiveCurrentItem?.Path);
+            }
+
+            ScheduleSave();
+            ShowToast(value ? "Odtwarzanie losowe: włączone" : "Odtwarzanie losowe: wyłączone", osd: false);
         }
     }
 
@@ -974,13 +988,16 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         get => _repeatMode;
         private set
         {
-            if (SetProperty(ref _repeatMode, value))
-            {
-                OnPropertyChanged(nameof(RepeatModeGlyph));
-                OnPropertyChanged(nameof(RepeatModeTooltip));
-                _services.Settings.RepeatMode = value;
-                ScheduleSave();
-            }
+            if (!SetProperty(ref _repeatMode, value)) return;
+            OnPropertyChanged(nameof(RepeatModeGlyph));
+            OnPropertyChanged(nameof(RepeatModeTooltip));
+            OnPropertyChanged(nameof(IsRepeatActive));
+            OnPropertyChanged(nameof(IsRepeatAll));
+            OnPropertyChanged(nameof(IsRepeatOne));
+            OnPropertyChanged(nameof(PlaybackModeText));
+            _services.Settings.RepeatMode = value;
+            Observe(ApplyLoopModeAsync());
+            ScheduleSave();
         }
     }
 
@@ -993,10 +1010,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string RepeatModeTooltip => RepeatMode switch
     {
-        RepeatMode.One => "Powtarzanie: jeden plik",
-        RepeatMode.All => "Powtarzanie: cała playlista",
-        _ => "Powtarzanie: wyłączone"
+        RepeatMode.One => "Powtarzanie: jeden materiał (kliknij, aby zmienić)",
+        RepeatMode.All => "Powtarzanie: cała playlista (kliknij, aby zmienić)",
+        _ => "Powtarzanie: wyłączone (kliknij, aby włączyć)"
     };
+
+    public bool IsRepeatActive => RepeatMode != RepeatMode.None;
+    public bool IsRepeatAll => RepeatMode == RepeatMode.All;
+    public bool IsRepeatOne => RepeatMode == RepeatMode.One;
+
+    /// <summary>Zwięzły opis aktywnych trybów playlisty (np. w podpowiedzi).</summary>
+    public string PlaybackModeText
+    {
+        get
+        {
+            var modes = new List<string>();
+            if (IsShuffle) modes.Add("losowo");
+            modes.Add(RepeatMode switch
+            {
+                RepeatMode.All => "powtarzanie playlisty",
+                RepeatMode.One => "powtarzanie materiału",
+                _ => "bez powtarzania"
+            });
+            return string.Join(" · ", modes);
+        }
+    }
 
     public bool IsHistoryEmpty
     {
@@ -1146,6 +1184,210 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             RepeatMode.All => RepeatMode.One,
             _ => RepeatMode.None
         };
+
+        ShowToast(RepeatMode switch
+        {
+            RepeatMode.All => "Powtarzanie: cała playlista",
+            RepeatMode.One => "Powtarzanie: bieżący materiał",
+            _ => "Powtarzanie: wyłączone"
+        }, osd: false);
+    }
+
+    /// <summary>Materiał, który aktualnie wyznacza pozycję w playliście.</summary>
+    private PlaylistItem? EffectiveCurrentItem =>
+        _currentIndex >= 0 && _currentIndex < Playlist.Count
+            ? Playlist[_currentIndex]
+            : SelectedPlaylistItem;
+
+    private void InitializePlaybackModeState()
+    {
+        var current = EffectiveCurrentItem?.Path;
+        _playbackHistory.Reset(current);
+        if (IsShuffle)
+        {
+            _shuffleQueue.Reset(Playlist.Select(item => item.Path), current);
+        }
+        else
+        {
+            _shuffleQueue.Clear();
+        }
+    }
+
+    private void ResetShuffleState()
+    {
+        var current = EffectiveCurrentItem?.Path;
+        _playbackHistory.Reset(current);
+        _shuffleQueue.Reset(Playlist.Select(item => item.Path), current);
+    }
+
+    private void SyncShuffleQueue()
+    {
+        if (!IsShuffle) return;
+        _shuffleQueue.Sync(Playlist.Select(item => item.Path), EffectiveCurrentItem?.Path);
+    }
+
+    private int FindPlaylistIndex(string path)
+    {
+        for (var i = 0; i < Playlist.Count; i++)
+        {
+            if (string.Equals(Playlist[i].Path, path, StringComparison.OrdinalIgnoreCase))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /// <summary>Indeks pozycji, która aktualnie wyznacza nawigację playlisty.</summary>
+    private int EffectiveCurrentIndex
+    {
+        get
+        {
+            if (_currentIndex >= 0 && _currentIndex < Playlist.Count)
+            {
+                return _currentIndex;
+            }
+
+            var path = _currentPath ?? SelectedPlaylistItem?.Path;
+            return string.IsNullOrWhiteSpace(path) ? -1 : FindPlaylistIndex(path);
+        }
+    }
+
+    /// <summary>
+    /// Przechodzi po playliście od wskazanego indeksu, pomijając brakujące pliki.
+    /// <paramref name="allowWrap"/> decyduje, czy po końcu wracamy na początek.
+    /// </summary>
+    private int? ResolvePlayableIndex(int? startIndex, int direction, bool allowWrap)
+    {
+        if (startIndex is null || Playlist.Count == 0 || direction == 0)
+        {
+            return null;
+        }
+
+        var count = Playlist.Count;
+        var index = startIndex.Value;
+        for (var step = 0; step < count; step++)
+        {
+            if (index >= 0 && index < count)
+            {
+                var item = Playlist[index];
+                if (!item.IsMissing && File.Exists(item.Path))
+                {
+                    return index;
+                }
+
+                item.IsMissing = true;
+            }
+
+            index += direction;
+            if (index < 0 || index >= count)
+            {
+                if (!allowWrap)
+                {
+                    return null;
+                }
+
+                index = direction > 0 ? 0 : count - 1;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Bierze kolejną pozycję z worka losowego. Gdy worek się wyczerpie i
+    /// zapętlenie całej playlisty jest aktywne, worek jest uzupełniany bez
+    /// bieżącego materiału (brak natychmiastowej powtórki).
+    /// </summary>
+    private int? TakeShuffleIndex(int currentIndex, bool refillWhenExhausted)
+    {
+        if (Playlist.Count == 0) return null;
+
+        var currentPath = currentIndex >= 0 && currentIndex < Playlist.Count
+            ? Playlist[currentIndex].Path
+            : EffectiveCurrentItem?.Path;
+
+        _shuffleQueue.Sync(Playlist.Select(item => item.Path), currentPath);
+        if (currentPath is not null) _shuffleQueue.Remove(currentPath);
+
+        for (var guard = 0; guard < Playlist.Count + 2; guard++)
+        {
+            if (_shuffleQueue.TryTake(out var path) && !string.IsNullOrWhiteSpace(path))
+            {
+                var index = FindPlaylistIndex(path);
+                if (index < 0) continue;
+
+                var item = Playlist[index];
+                if (item.IsMissing || !File.Exists(item.Path))
+                {
+                    item.IsMissing = true;
+                    continue;
+                }
+
+                return index;
+            }
+
+            if (!refillWhenExhausted) return null;
+
+            _shuffleQueue.Reset(Playlist.Select(item => item.Path), currentPath);
+            if (_shuffleQueue.Count == 0) return null;
+        }
+
+        return null;
+    }
+
+    private async Task<bool> TryPlayHistoryForwardAsync()
+    {
+        while (_playbackHistory.CanGoForward)
+        {
+            var path = _playbackHistory.MoveForward();
+            if (await PlayHistoryEntryAsync(path)) return true;
+        }
+
+        return false;
+    }
+
+    private async Task<bool> TryPlayHistoryBackAsync()
+    {
+        while (_playbackHistory.CanGoBack)
+        {
+            var path = _playbackHistory.MoveBack();
+            if (await PlayHistoryEntryAsync(path)) return true;
+        }
+
+        return false;
+    }
+
+    private async Task<bool> PlayHistoryEntryAsync(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        var index = FindPlaylistIndex(path);
+        if (index < 0) return false;
+
+        var item = Playlist[index];
+        if (item.IsMissing || !File.Exists(item.Path))
+        {
+            item.IsMissing = true;
+            _playbackHistory.Remove(item.Path);
+            _shuffleQueue.Remove(item.Path);
+            return false;
+        }
+
+        return await PlayIndexAsync(index, updateNavigationHistory: false);
+    }
+
+    private async Task ApplyLoopModeAsync()
+    {
+        if (_engine is not { IsRunning: true }) return;
+        try
+        {
+            await _engine.SetLoopFileAsync(RepeatMode == RepeatMode.One);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się ustawić trybu powtarzania w mpv: {ex.Message}");
+        }
     }
 
     public void RequestSettings() => SettingsRequested?.Invoke(this, EventArgs.Empty);

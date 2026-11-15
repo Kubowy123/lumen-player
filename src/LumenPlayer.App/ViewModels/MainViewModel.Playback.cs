@@ -87,6 +87,7 @@ public sealed partial class MainViewModel
             await engine.StartAsync();
             _engine = engine;
             _engineSoftwareFallback = forceSoftware;
+            await ApplyLoopModeAsync();
             EngineStatusText = forceSoftware ? "mpv: dekodowanie programowe" : "mpv: gotowy";
             _logger.Info($"Silnik mpv gotowy (hwdec: {options.HardwareDecoding}).");
             return true;
@@ -471,6 +472,7 @@ public sealed partial class MainViewModel
     private void OnEngineEndFile(object? sender, MpvEndFileEventArgs e)
     {
         if (!ReferenceEquals(sender, _engine)) return;
+        _logger.Info($"Zdarzenie end-file: reason={e.Reason ?? "(brak)"}, plik={e.Path ?? "(brak)"}");
         Ui(() => _ = ProcessEndFileAsync(e));
     }
 
@@ -493,37 +495,73 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (!Settings.AutoPlayNext)
+        if (!Settings.AutoPlayNext && RepeatMode != RepeatMode.One)
         {
             SetStatus(PlaybackStatus.Ended, "Zakończono odtwarzanie");
             return;
         }
 
-        var nextIndex = PlaylistNavigator.GetAutoAdvanceIndex(
-            _currentIndex,
-            Playlist.Count,
-            Settings.RepeatMode,
-            IsShuffle,
-            _random);
-
-        if (nextIndex is null || nextIndex.Value < 0 || nextIndex.Value >= Playlist.Count)
+        if (_navigating)
         {
-            SetStatus(PlaybackStatus.Ended, "Koniec playlisty");
             return;
         }
 
+        _navigating = true;
         await _operationGate.WaitAsync();
         try
         {
             if (_closing) return;
             SaveCurrentPosition();
+
+            // Tryb „powtarzaj jeden”: mpv zapętla natywnie, to ścieżka awaryjna.
+            if (RepeatMode == RepeatMode.One)
+            {
+                var replayIndex = EffectiveCurrentIndex;
+                if (replayIndex >= 0)
+                {
+                    await LoadPathCoreAsync(
+                        Playlist[replayIndex].Path,
+                        replayIndex,
+                        startSeconds: 0,
+                        autoPlay: true,
+                        allowResume: false,
+                        recordHistory: false,
+                        updateNavigationHistory: false);
+                }
+
+                return;
+            }
+
+            int? nextIndex;
+            if (IsShuffle)
+            {
+                nextIndex = TakeShuffleIndex(EffectiveCurrentIndex, refillWhenExhausted: RepeatMode == RepeatMode.All);
+            }
+            else
+            {
+                var candidate = PlaylistNavigator.GetAutoAdvanceIndex(
+                    EffectiveCurrentIndex,
+                    Playlist.Count,
+                    RepeatMode,
+                    shuffle: false,
+                    _random);
+                nextIndex = ResolvePlayableIndex(candidate, direction: 1, allowWrap: RepeatMode == RepeatMode.All);
+            }
+
+            if (nextIndex is null)
+            {
+                SetStatus(PlaybackStatus.Ended, "Koniec playlisty");
+                return;
+            }
+
             await LoadPathCoreAsync(
                 Playlist[nextIndex.Value].Path,
                 nextIndex.Value,
                 startSeconds: 0,
                 autoPlay: true,
                 allowResume: false,
-                recordHistory: false);
+                recordHistory: false,
+                updateNavigationHistory: true);
         }
         catch (Exception ex)
         {
@@ -533,6 +571,7 @@ public sealed partial class MainViewModel
         finally
         {
             _operationGate.Release();
+            _navigating = false;
         }
     }
 
@@ -650,7 +689,8 @@ public sealed partial class MainViewModel
         double startSeconds = 0,
         bool autoPlay = true,
         bool allowResume = true,
-        bool recordHistory = true)
+        bool recordHistory = true,
+        bool updateNavigationHistory = true)
     {
         if (string.IsNullOrWhiteSpace(path))
         {
@@ -680,7 +720,7 @@ public sealed partial class MainViewModel
             }
 
             var index = EnsurePlaylistContains(path);
-            await LoadPathCoreAsync(path, index, startSeconds, autoPlay, allowResume, recordHistory);
+            await LoadPathCoreAsync(path, index, startSeconds, autoPlay, allowResume, recordHistory, updateNavigationHistory);
         }
         finally
         {
@@ -694,7 +734,8 @@ public sealed partial class MainViewModel
         double startSeconds,
         bool autoPlay,
         bool allowResume,
-        bool recordHistory)
+        bool recordHistory,
+        bool updateNavigationHistory = true)
     {
         if (_engine is not { IsRunning: true })
         {
@@ -732,7 +773,16 @@ public sealed partial class MainViewModel
             {
                 item.IsMissing = false;
                 SelectedPlaylistItem = item;
+                if (updateNavigationHistory)
+                {
+                    _playbackHistory.Record(item.Path);
+                }
+
+                _shuffleQueue.Remove(item.Path);
             }
+
+            await ApplyLoopModeAsync();
+            SyncShuffleQueue();
 
             if (_currentIndex >= 0 && _currentIndex < Playlist.Count)
             {
@@ -867,6 +917,8 @@ public sealed partial class MainViewModel
         _lastStoppedPath = path;
         _currentPath = null;
         _currentIndex = -1;
+        _playbackHistory.Reset();
+        _shuffleQueue.Clear();
         HasMedia = false;
         HasVideo = false;
         MediaInfo = null;
@@ -925,20 +977,54 @@ public sealed partial class MainViewModel
             return;
         }
 
-        var index = PlaylistNavigator.GetNextIndex(
-            _currentIndex >= 0 ? _currentIndex : 0,
-            Playlist.Count,
-            Settings.RepeatMode,
-            IsShuffle,
-            _random);
+        if (_navigating) return;
 
-        if (index is null)
+        _navigating = true;
+        try
         {
-            ShowToast("To ostatni plik na playliście", osd: false);
-            return;
-        }
+            var currentIndex = EffectiveCurrentIndex;
 
-        await PlayIndexAsync(index.Value);
+            if (IsShuffle)
+            {
+                // Jeżeli użytkownik cofnął się historią, „następny” wraca tą samą drogą.
+                if (await TryPlayHistoryForwardAsync()) return;
+
+                var shuffleIndex = TakeShuffleIndex(
+                    currentIndex,
+                    refillWhenExhausted: RepeatMode == RepeatMode.All);
+                if (shuffleIndex is null)
+                {
+                    ShowToast("Koniec playlisty", osd: false);
+                    return;
+                }
+
+                await PlayIndexAsync(shuffleIndex.Value);
+                return;
+            }
+
+            var candidate = PlaylistNavigator.GetNextIndex(
+                currentIndex >= 0 ? currentIndex : 0,
+                Playlist.Count,
+                RepeatMode,
+                shuffle: false,
+                _random);
+            var resolved = ResolvePlayableIndex(
+                candidate,
+                direction: 1,
+                allowWrap: RepeatMode == RepeatMode.All);
+
+            if (resolved is null)
+            {
+                ShowToast("To ostatni materiał na playliście", osd: false);
+                return;
+            }
+
+            await PlayIndexAsync(resolved.Value);
+        }
+        finally
+        {
+            _navigating = false;
+        }
     }
 
     public async Task PreviousAsync()
@@ -949,40 +1035,103 @@ public sealed partial class MainViewModel
             return;
         }
 
-        if (HasMedia && Position > 5 && !IsShuffle)
+        if (_navigating) return;
+
+        _navigating = true;
+        try
         {
-            await SeekToAsync(0);
-            return;
+            if (IsShuffle)
+            {
+                // W trybie losowym „poprzedni” wraca do faktycznie odtwarzanej pozycji.
+                if (await TryPlayHistoryBackAsync()) return;
+
+                if (await TryRestartCurrentAsync()) return;
+
+                var shuffleIndex = TakeShuffleIndex(
+                    EffectiveCurrentIndex,
+                    refillWhenExhausted: RepeatMode == RepeatMode.All);
+                if (shuffleIndex is null)
+                {
+                    ShowToast("Brak wcześniejszych materiałów", osd: false);
+                    return;
+                }
+
+                await PlayIndexAsync(shuffleIndex.Value);
+                return;
+            }
+
+            if (await TryRestartCurrentAsync()) return;
+
+            var candidate = PlaylistNavigator.GetPreviousIndex(
+                EffectiveCurrentIndex >= 0 ? EffectiveCurrentIndex : Playlist.Count - 1,
+                Playlist.Count,
+                RepeatMode,
+                shuffle: false,
+                _random);
+            var resolved = ResolvePlayableIndex(
+                candidate,
+                direction: -1,
+                allowWrap: RepeatMode == RepeatMode.All);
+
+            if (resolved is null)
+            {
+                ShowToast("To pierwszy materiał na playliście", osd: false);
+                return;
+            }
+
+            await PlayIndexAsync(resolved.Value);
         }
-
-        var index = PlaylistNavigator.GetPreviousIndex(
-            _currentIndex >= 0 ? _currentIndex : Playlist.Count - 1,
-            Playlist.Count,
-            Settings.RepeatMode,
-            IsShuffle,
-            _random);
-
-        if (index is null)
+        finally
         {
-            ShowToast("To pierwszy plik na playliście", osd: false);
-            return;
+            _navigating = false;
         }
-
-        await PlayIndexAsync(index.Value);
     }
 
-    private async Task PlayIndexAsync(int index, double start = 0)
+    /// <summary>
+    /// Wznawia bieżący materiał od początku. Zwraca <c>false</c>, jeśli nie ma
+    /// czego wznawiać albo silnik odrzucił przewijanie (np. po zakończeniu pliku) —
+    /// wtedy „poprzedni” powinien przejść do wcześniejszej pozycji playlisty.
+    /// </summary>
+    private async Task<bool> TryRestartCurrentAsync()
     {
-        if (index < 0 || index >= Playlist.Count) return;
+        if (!HasMedia || Position <= 5 || _engine is not { IsRunning: true }) return false;
+        if (Status is not (PlaybackStatus.Playing or PlaybackStatus.Paused)) return false;
+
+        try
+        {
+            Position = 0;
+            _lastPositionUi = DateTime.UtcNow;
+            await _engine.SeekAsync(0);
+            await _engine.ShowTextAsync(TimeFormatter.FormatDuration(0), 700);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się wrócić do początku materiału: {ex.Message}");
+            return false;
+        }
+    }
+
+    private async Task<bool> PlayIndexAsync(int index, double start = 0, bool updateNavigationHistory = true)
+    {
+        if (index < 0 || index >= Playlist.Count) return false;
         var item = Playlist[index];
         if (item.IsMissing || !File.Exists(item.Path))
         {
             item.IsMissing = true;
+            _playbackHistory.Remove(item.Path);
+            _shuffleQueue.Remove(item.Path);
             ShowToast($"Brak pliku: {item.FileName}", osd: false);
-            return;
+            return false;
         }
 
-        await OpenPathAsync(item.Path, start, autoPlay: true, allowResume: false);
+        await OpenPathAsync(
+            item.Path,
+            start,
+            autoPlay: true,
+            allowResume: false,
+            updateNavigationHistory: updateNavigationHistory);
+        return true;
     }
 
     public async Task SetSpeedAsync(double speed)

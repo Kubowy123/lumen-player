@@ -78,6 +78,27 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasPlaylist));
         OnPropertyChanged(nameof(FilteredPlaylist));
         OnPropertyChanged(nameof(PlaylistCountText));
+
+        try
+        {
+            var available = new HashSet<string>(
+                Playlist.Select(p => p.Path),
+                StringComparer.OrdinalIgnoreCase);
+            _playbackHistory.Prune(available.Contains);
+            if (IsShuffle)
+            {
+                SyncShuffleQueue();
+            }
+            else
+            {
+                _shuffleQueue.Clear();
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się zsynchronizować stanu nawigacji: {ex.Message}");
+        }
+
         try
         {
             _services.PlaylistStore.Save(Playlist.Select(p => p.Path), _currentIndex);
