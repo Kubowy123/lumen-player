@@ -48,7 +48,8 @@ public static class MpvTrackParser
                 IsSelected = GetBool(item, "selected") ?? false,
                 IsImage = GetBool(item, "image") ?? false,
                 IsCommentary = GetBool(item, "commentary") ?? false,
-                IsHearingImpaired = GetBool(item, "hearing-impaired") ?? false
+                IsHearingImpaired = GetBool(item, "hearing-impaired") ?? false,
+                FfIndex = GetInt(item, "ff-index")
             });
         }
 

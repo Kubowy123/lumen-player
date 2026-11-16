@@ -1,3 +1,5 @@
+using LumenPlayer.Core.Transcription;
+
 namespace LumenPlayer.Core.Services;
 
 public sealed class AppPaths
@@ -18,6 +20,12 @@ public sealed class AppPaths
     public string PlaylistsDirectory => Path.Combine(RootDirectory, "playlists");
     public string LogsDirectory => Path.Combine(RootDirectory, "logs");
     public string MpvConfigDirectory => Path.Combine(RootDirectory, "mpv");
+    public string ModelsDirectory => Path.Combine(RootDirectory, "models");
+    public string TranscriptionDirectory => Path.Combine(RootDirectory, "transcription");
+
+    /// <summary>Katalog modeli whisper (uwzględnia niestandardową lokalizację z ustawień).</summary>
+    public string ResolveModelsDirectory(string? configuredDirectory) =>
+        TranscriptionModelCatalog.ResolveDirectory(configuredDirectory, ModelsDirectory);
 
     public static AppPaths CreateDefault()
     {
@@ -34,6 +42,8 @@ public sealed class AppPaths
         Directory.CreateDirectory(PlaylistsDirectory);
         Directory.CreateDirectory(LogsDirectory);
         Directory.CreateDirectory(MpvConfigDirectory);
+        Directory.CreateDirectory(ModelsDirectory);
+        Directory.CreateDirectory(TranscriptionDirectory);
         Directory.CreateDirectory(DefaultScreenshotDirectory);
     }
 }

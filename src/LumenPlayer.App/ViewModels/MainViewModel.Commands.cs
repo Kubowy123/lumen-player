@@ -167,6 +167,7 @@ public sealed partial class MainViewModel
         _toastTimer.Stop();
         SaveCurrentPosition();
         SaveState();
+        await ShutdownTranscriptionAsync();
         await DisposeEngineAsync();
     }
 

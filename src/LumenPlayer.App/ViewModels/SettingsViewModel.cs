@@ -76,6 +76,19 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     public bool IsModified => !string.Equals(Gesture, DefaultGesture, StringComparison.Ordinal);
 }
 
+public sealed class PriorityOption
+{
+    public PriorityOption(string value, string display)
+    {
+        Value = value;
+        Display = display;
+    }
+
+    public string Value { get; }
+    public string Display { get; }
+    public override string ToString() => Display;
+}
+
 public sealed class SettingsViewModel : ObservableObject
 {
     public SettingsViewModel(AppSettings source)
@@ -97,6 +110,12 @@ public sealed class SettingsViewModel : ObservableObject
         SubtitleColor = source.SubtitleColor;
         SubtitlesVisible = source.SubtitlesVisible;
         SelectedHardware = HardwareOption.All.FirstOrDefault(o => o.Mode == source.HardwareDecoding) ?? HardwareOption.All[0];
+
+        TranscriptionModelDirectory = source.TranscriptionModelDirectory;
+        TranscriptionThreads = source.TranscriptionThreads;
+        SelectedTranscriptionPriority =
+            PriorityOptions.FirstOrDefault(o => string.Equals(o.Value, source.TranscriptionPriority, StringComparison.OrdinalIgnoreCase))
+            ?? PriorityOptions[0];
 
         foreach (var definition in ShortcutActions.All)
         {
@@ -122,6 +141,17 @@ public sealed class SettingsViewModel : ObservableObject
     public string SubtitleColor { get; set; }
     public bool SubtitlesVisible { get; set; }
     public HardwareOption SelectedHardware { get; set; }
+
+    public string TranscriptionModelDirectory { get; set; }
+    public int TranscriptionThreads { get; set; }
+    public PriorityOption SelectedTranscriptionPriority { get; set; }
+
+    public IReadOnlyList<PriorityOption> PriorityOptions { get; } =
+    [
+        new("BelowNormal", "Niższy niż normalny (zalecane)"),
+        new("Idle", "Najniższy"),
+        new("Normal", "Normalny")
+    ];
 
     public IReadOnlyList<HardwareOption> HardwareOptions => HardwareOption.All;
 
@@ -181,6 +211,9 @@ public sealed class SettingsViewModel : ObservableObject
         target.SubtitleColor = SubtitleColor;
         target.SubtitlesVisible = SubtitlesVisible;
         target.HardwareDecoding = SelectedHardware.Mode;
+        target.TranscriptionModelDirectory = TranscriptionModelDirectory ?? string.Empty;
+        target.TranscriptionThreads = Math.Clamp(TranscriptionThreads, 0, 16);
+        target.TranscriptionPriority = SelectedTranscriptionPriority.Value;
         target.Shortcuts = Shortcuts.ToDictionary(s => s.Id, s => s.Gesture, StringComparer.Ordinal);
     }
 }

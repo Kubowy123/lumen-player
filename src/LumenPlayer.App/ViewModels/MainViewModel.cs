@@ -198,6 +198,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         LoadPlaylistFromDisk();
         InitializePlaybackModeState();
         InitializeCommands();
+        InitializeTranscription();
     }
 
     public string? StartupFile { get; }

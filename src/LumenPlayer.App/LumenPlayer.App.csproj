@@ -37,4 +37,16 @@
           CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- Live Transcription: proces roboczy whisper.cpp oraz ffmpeg (sidecar audio). -->
+  <ItemGroup>
+    <None Include="..\..\runtime\whisper\**\*"
+          Link="whisper\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+    <None Include="..\..\runtime\ffmpeg\**\*"
+          Link="ffmpeg\%(RecursiveDir)%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

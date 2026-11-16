@@ -541,7 +541,7 @@ public sealed class MpvEngine : IAsyncDisposable
     public Task SetSubtitleColorAsync(string color) => SetPropertyAsync(MpvProperties.SubColor, color);
     public Task SetSubtitlePositionAsync(double position) => SetPropertyAsync(MpvProperties.SubPosition, Math.Clamp(position, 0, 100));
 
-    public async Task AddSubtitleAsync(string path, bool select = true, string? title = null, string? language = null)
+    public async Task<int?> AddSubtitleAsync(string path, bool select = true, string? title = null, string? language = null)
     {
         EnsureStarted();
         if (!File.Exists(path)) throw new FileNotFoundException("Plik napisów nie istnieje.", path);
@@ -555,8 +555,23 @@ public sealed class MpvEngine : IAsyncDisposable
             args.Add(language);
         }
 
-        await _client!.CommandAsync(args.ToArray()).ConfigureAwait(false);
+        var result = await _client!.CommandAsync(args.ToArray()).ConfigureAwait(false);
         _logger.Info($"Dodano napisy: {path}");
+        return MpvJson.ToInt(result);
+    }
+
+    /// <summary>Odświeża zawartość plików napisów dodanych przez sub-add bez zmiany wyboru ścieżki.</summary>
+    public async Task ReloadSubtitlesAsync()
+    {
+        EnsureStarted();
+        try
+        {
+            await _client!.CommandAsync("sub-reload").ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się odświeżyć napisów: {ex.Message}");
+        }
     }
 
     public async Task SetAudioGraphAsync(string? graph)

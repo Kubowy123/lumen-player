@@ -43,6 +43,16 @@ public sealed class AppSettings
     public int SubtitleDelayMs { get; set; }
     public bool SubtitlesVisible { get; set; } = true;
 
+    // Live Transcription (whisper.cpp + ffmpeg)
+    public bool LiveTranscriptionEnabled { get; set; }
+    public string TranscriptionModel { get; set; } = "ggml-base.bin";
+    public string TranscriptionModelDirectory { get; set; } = string.Empty;
+    public string TranscriptionLanguage { get; set; } = "auto";
+    public int TranscriptionAudioTrackId { get; set; }
+    public int TranscriptionThreads { get; set; }
+    public string TranscriptionPriority { get; set; } = "BelowNormal";
+    public bool TranscriptionPartials { get; set; } = true;
+
     // Equalizer
     public bool EqEnabled { get; set; }
     public string EqPresetName { get; set; } = "Płaski";

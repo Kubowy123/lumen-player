@@ -120,6 +120,7 @@ public sealed partial class MainViewModel
 
         OnPropertyChanged(nameof(HasAudioTracks));
         UpdateAudioSummary();
+        UpdateTranscriptionAudioChoices(audio);
     }
 
     private void OnAudioTrackChanged(AudioTrackViewModel track)

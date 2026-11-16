@@ -783,6 +783,133 @@
                                             </StackPanel>
                                         </Border>
 
+                                        <!-- Live Transcription -->
+                                        <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="Live Transcription" Style="{StaticResource SectionLabel}" />
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <TextBlock Text="&#x25CF;" FontSize="10" Margin="0,0,5,0">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{StaticResource App.TextDim}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsTranscriptionActive}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource App.Accent}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding TranscriptionStatusText}" Style="{StaticResource DimText}"
+                                                                   VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                </Grid>
+                                                <CheckBox Content="Transkrybuj mowę na żywo"
+                                                          IsChecked="{Binding LiveTranscriptionEnabled, Mode=TwoWay}"
+                                                          Margin="0,2,0,4" />
+                                                <TextBlock Text="Osobna ścieżka napisów „Live Transcription”. Nie zastępuje napisów wbudowanych ani plików użytkownika."
+                                                           Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+
+                                                <TextBlock Text="Język" Style="{StaticResource MutedText}" Margin="0,0,0,3" />
+                                                <ComboBox Style="{StaticResource LumenComboBox}"
+                                                          ItemsSource="{Binding TranscriptionLanguages}"
+                                                          SelectedItem="{Binding SelectedTranscriptionLanguage, Mode=TwoWay}"
+                                                          DisplayMemberPath="Display" Margin="0,0,0,8" />
+
+                                                <TextBlock Text="Model" Style="{StaticResource MutedText}" Margin="0,0,0,3" />
+                                                <ComboBox Style="{StaticResource LumenComboBox}"
+                                                          ItemsSource="{Binding TranscriptionModels}"
+                                                          SelectedItem="{Binding SelectedTranscriptionModel, Mode=TwoWay}"
+                                                          DisplayMemberPath="Display" />
+                                                <TextBlock Text="{Binding TranscriptionModelHint}" Style="{StaticResource DimText}"
+                                                           TextWrapping="Wrap" Margin="2,4,0,6" />
+                                                <ProgressBar Height="5" Minimum="0" Maximum="100" Margin="0,0,0,5"
+                                                             Value="{Binding ModelDownloadProgress, Mode=OneWay}"
+                                                             Visibility="{Binding IsModelDownloading, Converter={StaticResource BoolToVisibility}}" />
+                                                <TextBlock Text="{Binding ModelDownloadText}" Style="{StaticResource DimText}" Margin="2,0,0,6"
+                                                           Visibility="{Binding ModelDownloadText, Converter={StaticResource NullToVisibility}}" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4" Margin="0,0,6,0"
+                                                            Command="{Binding DownloadTranscriptionModelCommand}"
+                                                            Visibility="{Binding CanDownloadTranscriptionModel, Converter={StaticResource BoolToVisibility}}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE896;" Style="{StaticResource IconText}" FontSize="11" Margin="0,0,6,0" />
+                                                            <TextBlock Text="Pobierz model" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4" Margin="0,0,6,0"
+                                                            Command="{Binding OpenModelsFolderCommand}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE8B7;" Style="{StaticResource IconText}" FontSize="11" Margin="0,0,6,0" />
+                                                            <TextBlock Text="Folder modeli" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource IconButton}" Command="{Binding RefreshTranscriptionModelsCommand}"
+                                                            ToolTip="Odśwież listę modeli">
+                                                        <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="11" />
+                                                    </Button>
+                                                </StackPanel>
+
+                                                <TextBlock Text="Ścieżka audio do transkrypcji" Style="{StaticResource MutedText}" Margin="0,0,0,3" />
+                                                <ComboBox Style="{StaticResource LumenComboBox}"
+                                                          ItemsSource="{Binding TranscriptionAudioTracks}"
+                                                          SelectedItem="{Binding SelectedTranscriptionAudio, Mode=TwoWay}"
+                                                          DisplayMemberPath="Display" />
+                                                <TextBlock Text="Wybór jest niezależny od aktywnego miksu odtwarzania."
+                                                           Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,4,0,8" />
+
+                                                <Border Background="{StaticResource App.SurfaceAlt}" CornerRadius="6" Padding="8">
+                                                    <StackPanel>
+                                                        <TextBlock Text="{Binding TranscriptionDetailText}" Style="{StaticResource DimText}"
+                                                                   TextWrapping="Wrap" />
+                                                        <TextBlock Text="{Binding TranscriptionLagText}" TextWrapping="Wrap" Margin="0,3,0,0" FontSize="11.5">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Foreground" Value="{StaticResource App.TextMuted}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsTranscriptionWarning}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{StaticResource App.Warning}" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding TranscriptionRealtimeText}" Style="{StaticResource DimText}"
+                                                                   Margin="0,2,0,0"
+                                                                   Visibility="{Binding TranscriptionRealtimeText, Converter={StaticResource NullToVisibility}}" />
+                                                        <ProgressBar IsIndeterminate="True" Height="3" Margin="0,6,0,0"
+                                                                     Visibility="{Binding IsTranscriptionBusy, Converter={StaticResource BoolToVisibility}}" />
+                                                    </StackPanel>
+                                                </Border>
+
+                                                <TextBlock Text="{Binding TranscriptionPreview}" TextWrapping="Wrap" MaxHeight="72"
+                                                           Foreground="{StaticResource App.TextMuted}" FontSize="12" Margin="2,8,2,0" />
+
+                                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4" Margin="0,0,6,0"
+                                                            Command="{Binding StopTranscriptionCommand}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE71A;" Style="{StaticResource IconText}" FontSize="11" Margin="0,0,6,0" />
+                                                            <TextBlock Text="Zatrzymaj" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4" Margin="0,0,6,0"
+                                                            Command="{Binding SaveTranscriptionSrtCommand}" ToolTip="Zapisz transkrypcję jako SRT">
+                                                        <TextBlock Text="SRT" />
+                                                    </Button>
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4" Margin="0,0,6,0"
+                                                            Command="{Binding SaveTranscriptionVttCommand}" ToolTip="Zapisz transkrypcję jako VTT">
+                                                        <TextBlock Text="VTT" />
+                                                    </Button>
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4"
+                                                            Command="{Binding SaveTranscriptionTxtCommand}" ToolTip="Zapisz transkrypcję jako TXT">
+                                                        <TextBlock Text="TXT" />
+                                                    </Button>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
                                         <Border Style="{StaticResource Card}">
                                             <StackPanel>
                                                 <TextBlock Text="Opóźnienie napisów" Style="{StaticResource SectionLabel}" />

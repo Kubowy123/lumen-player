@@ -111,9 +111,28 @@ public partial class SettingsWindow : Window
         }
     }
 
-    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    private void BrowseModelsFolder_Click(object sender, RoutedEventArgs e)
     {
-        OpenPath(_services.Paths.RootDirectory);
+        var initial = string.IsNullOrWhiteSpace(_model.TranscriptionModelDirectory)
+            ? _services.Paths.ModelsDirectory
+            : Environment.ExpandEnvironmentVariables(_model.TranscriptionModelDirectory);
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Wybierz folder modeli whisper",
+            InitialDirectory = Directory.Exists(initial)
+                ? initial
+                : _services.Paths.ModelsDirectory
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            _model.TranscriptionModelDirectory = dialog.FolderName;
+            ModelsFolderBox.Text = dialog.FolderName;
+        }
+    }
+
+    private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
+    {        OpenPath(_services.Paths.RootDirectory);
     }
 
     private void OpenLogsFolder_Click(object sender, RoutedEventArgs e)

@@ -50,6 +50,12 @@ runtime/mpv/*.dll
 runtime/mpv/*.pdb
 runtime/mpv/*.txt
 
+# Live Transcription runtime (fetched/built with scripts/fetch-whisper.ps1)
+runtime/whisper/
+runtime/ffmpeg/
+native/whisper.cpp/
+native/lumen-whisper/build/
+
 # Local development tools and generated test media
 tools/
 

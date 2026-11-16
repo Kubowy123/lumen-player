@@ -20,6 +20,12 @@ public sealed class MediaTrackInfo
     public bool IsCommentary { get; init; }
     public bool IsHearingImpaired { get; init; }
 
+    /// <summary>
+    /// Indeks strumienia w kontenerze według FFmpeg (mpv: „ff-index”).
+    /// Różni się od identyfikatora ścieżki mpv — używany wyłącznie do mapowania ffmpeg.
+    /// </summary>
+    public int? FfIndex { get; init; }
+
     public string DisplayTitle
     {
         get

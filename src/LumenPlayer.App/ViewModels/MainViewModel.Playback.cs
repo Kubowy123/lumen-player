@@ -747,6 +747,11 @@ public sealed partial class MainViewModel
         SetStatus(PlaybackStatus.Opening);
         SaveCurrentPosition();
 
+        if (_liveTranscriptionEnabled)
+        {
+            await StopLiveTranscriptionSessionAsync(restoreSelection: false);
+        }
+
         try
         {
             var resumePosition = Math.Max(0, startSeconds);
@@ -811,6 +816,8 @@ public sealed partial class MainViewModel
             await AutoLoadExternalSubtitlesAsync();
             await _engine.SetAudioDelayAsync(AudioDelaySeconds);
             _services.Settings.AudioDelaySeconds = AudioDelaySeconds;
+
+            await StartTranscriptionForCurrentMediaAsync();
 
             SetStatus(
                 autoPlay ? PlaybackStatus.Playing : PlaybackStatus.Paused,
@@ -896,6 +903,7 @@ public sealed partial class MainViewModel
     {
         if (!HasMedia) return;
         SaveCurrentPosition();
+        await StopTranscriptionForPlaybackStopAsync();
         var path = _currentPath;
         _autoAdvanceSuppressed = true;
         try
@@ -942,6 +950,7 @@ public sealed partial class MainViewModel
         {
             await _engine.SeekAsync(target);
             await _engine.ShowTextAsync(TimeFormatter.FormatDuration(target), 700);
+            _transcription?.NotifySeek(target);
         }
         catch (Exception ex)
         {
@@ -1317,6 +1326,12 @@ public sealed partial class MainViewModel
         if (Settings.HardwareDecoding != previousHardware && HasMedia)
         {
             await RestartEngineAsync(Settings.HardwareDecoding == HardwareDecodingMode.None);
+        }
+
+        RefreshTranscriptionModels(Settings.TranscriptionModel);
+        if (_liveTranscriptionEnabled && _transcription?.IsRunning == true)
+        {
+            await StartLiveTranscriptionAsync();
         }
 
         ShowToast("Ustawienia zapisane");

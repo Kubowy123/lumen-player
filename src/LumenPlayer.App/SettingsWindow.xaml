@@ -128,6 +128,52 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Live Transcription -->
+                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                        <StackPanel>
+                            <TextBlock Text="Live Transcription" Style="{StaticResource SectionLabel}" />
+                            <TextBlock Text="Modele whisper.cpp (pliki ggml-*.bin) są wczytywane z wybranego folderu. Domyślnie: %APPDATA%\LumenPlayer\models."
+                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Folder modeli" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                <TextBox x:Name="ModelsFolderBox" Grid.Column="1" Style="{StaticResource LumenTextBox}"
+                                         Text="{Binding TranscriptionModelDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                <Button Grid.Column="2" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
+                                        Click="BrowseModelsFolder_Click" Content="Przeglądaj…" />
+                            </Grid>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="60" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Wątki CPU" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="0" Maximum="16"
+                                        SmallChange="1" LargeChange="2" Value="{Binding TranscriptionThreads, Mode=TwoWay}" />
+                                <TextBlock Grid.Column="2" Text="{Binding TranscriptionThreads, StringFormat={}{0}}" Style="{StaticResource NumericText}"
+                                           HorizontalAlignment="Right" />
+                            </Grid>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="130" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Priorytet procesu" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                <ComboBox Grid.Column="1" Style="{StaticResource LumenComboBox}"
+                                          ItemsSource="{Binding PriorityOptions}"
+                                          SelectedItem="{Binding SelectedTranscriptionPriority, Mode=TwoWay}"
+                                          DisplayMemberPath="Display" />
+                            </Grid>
+                            <TextBlock Text="0 wątków oznacza automatyczny dobór. Whisper działa w osobnym procesie, więc błąd transkrypcji nie zatrzymuje odtwarzania."
+                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </Border>
+
                     <!-- Zrzuty ekranu -->
                     <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                         <StackPanel>
