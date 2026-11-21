@@ -49,6 +49,7 @@
                             <CheckBox Content="Pamiętaj ustawienia ścieżek audio dla plików" IsChecked="{Binding RememberAudioTracks, Mode=TwoWay}"
                                       Margin="0,3" />
                             <CheckBox Content="Przywracaj playlistę przy starcie" IsChecked="{Binding RestorePlaylistOnStart, Mode=TwoWay}"
+                                      ToolTip="Domyślnie wyłączone: Lumen nie wczytuje playlisty ani ostatniego materiału przy starcie."
                                       Margin="0,3" />
                             <CheckBox Content="Automatycznie wczytuj napisy z plików obok wideo" IsChecked="{Binding AutoLoadSubtitles, Mode=TwoWay}"
                                       Margin="0,3" />

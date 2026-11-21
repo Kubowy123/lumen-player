@@ -94,6 +94,14 @@ public sealed class JsonSettingsService : ISettingsService
 
     private static AppSettings Normalize(AppSettings settings)
     {
+        // Wersja 2: Lumen nie wczytuje automatycznie playlisty ani ostatniego
+        // materiału przy starcie — dopiero po ręcznym wczytaniu playlisty.
+        if (settings.SchemaVersion < 2)
+        {
+            settings.RestorePlaylistOnStart = false;
+            settings.SchemaVersion = 2;
+        }
+
         settings.Shortcuts ??= [];
         foreach (var (id, gesture) in ShortcutActions.CreateDefaults())
         {

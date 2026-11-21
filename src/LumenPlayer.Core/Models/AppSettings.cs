@@ -4,7 +4,7 @@ namespace LumenPlayer.Core.Models;
 
 public sealed class AppSettings
 {
-    public int SchemaVersion { get; set; } = 1;
+    public int SchemaVersion { get; set; } = 2;
 
     // Odtwarzanie
     public double Volume { get; set; } = 100;
@@ -71,7 +71,7 @@ public sealed class AppSettings
     public double WindowLeft { get; set; } = double.NaN;
     public double WindowTop { get; set; } = double.NaN;
     public bool WindowMaximized { get; set; }
-    public bool RestorePlaylistOnStart { get; set; } = true;
+    public bool RestorePlaylistOnStart { get; set; }
     public string LastDirectory { get; set; } = string.Empty;
 
     // Skróty klawiszowe: identyfikator akcji -> gest (np. "Ctrl+O")

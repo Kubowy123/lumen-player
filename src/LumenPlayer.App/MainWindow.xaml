@@ -300,11 +300,37 @@
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
-                                    <Grid>
+                                    <!-- Szybkie przełączanie playlist z biblioteki -->
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ComboBox Style="{StaticResource LumenComboBox}"
+                                                  ItemsSource="{Binding LibraryPlaylists}"
+                                                  SelectedItem="{Binding SelectedLibraryPlaylist, Mode=TwoWay}"
+                                                  DisplayMemberPath="Name"
+                                                  ToolTip="Szybkie przełączanie playlist z biblioteki" />
+                                        <Button Grid.Column="1" Style="{StaticResource IconButton}" Margin="6,0,0,0"
+                                                Command="{Binding RefreshPlaylistCommand}"
+                                                IsEnabled="{Binding HasPlaylistSources}"
+                                                ToolTip="Odśwież playlistę: dodaj nowe pliki z folderu i usuń brakujące">
+                                            <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="13" />
+                                        </Button>
+                                        <Button Grid.Column="2" Style="{StaticResource IconButton}" Margin="2,0,0,0"
+                                                Command="{Binding SavePlaylistToLibraryCommand}"
+                                                ToolTip="Zapisz playlistę w bibliotece">
+                                            <TextBlock Text="&#xE8F1;" Style="{StaticResource IconText}" FontSize="13" />
+                                        </Button>
+                                    </Grid>
+
+                                    <Grid Grid.Row="1">
                                         <TextBox Style="{StaticResource LumenTextBox}" Text="{Binding PlaylistFilter, UpdateSourceTrigger=PropertyChanged}"
                                                  Padding="10,7,10,7" />
                                         <TextBlock Text="Szukaj w playliście…" Foreground="{StaticResource App.TextDim}"
@@ -324,7 +350,7 @@
                                             </TextBlock.Style>
                                         </TextBlock>
                                     </Grid>
-                                    <Grid Grid.Row="1" Margin="2,8,2,6">
+                                    <Grid Grid.Row="2" Margin="2,8,2,6">
                                         <TextBlock Text="{Binding PlaylistCountText}" Style="{StaticResource DimText}" />
                                         <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Right" Padding="6,2"
                                                 Command="{Binding AddFilesCommand}" ToolTip="Dodaj pliki">
@@ -332,7 +358,7 @@
                                         </Button>
                                     </Grid>
 
-                                    <Grid Grid.Row="2">
+                                    <Grid Grid.Row="3">
                                         <ListBox x:Name="PlaylistList" Style="{StaticResource LumenListBox}"
                                                  ItemsSource="{Binding FilteredPlaylist}"
                                                  SelectedItem="{Binding SelectedPlaylistItem, Mode=TwoWay}"
@@ -380,7 +406,7 @@
                                         </StackPanel>
                                     </Grid>
 
-                                    <WrapPanel Grid.Row="3" Margin="0,8,0,0">
+                                    <WrapPanel Grid.Row="4" Margin="0,8,0,0">
                                         <Button Style="{StaticResource IconButton}" Command="{Binding AddFilesCommand}" ToolTip="Dodaj pliki">
                                             <TextBlock Text="&#xE710;" Style="{StaticResource IconText}" FontSize="13" />
                                         </Button>

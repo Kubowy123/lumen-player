@@ -302,7 +302,7 @@ public sealed partial class MainViewModel
         IReadOnlyList<TranscriptionModelInfo> models;
         try
         {
-            models = TranscriptionModelCatalog.Discover(directory);
+            models = TranscriptionModelCatalog.Discover(directory, Paths.BundledModelsDirectory);
         }
         catch (Exception ex)
         {

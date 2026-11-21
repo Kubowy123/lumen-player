@@ -3,6 +3,7 @@
   <ItemGroup>
     <ProjectReference Include="..\LumenPlayer.Core\LumenPlayer.Core.csproj" />
     <ProjectReference Include="..\LumenPlayer.Engine\LumenPlayer.Engine.csproj" />
+    <ProjectReference Include="..\LumenPlayer.Integration\LumenPlayer.Integration.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

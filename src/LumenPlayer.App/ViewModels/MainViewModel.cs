@@ -123,6 +123,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _isHistoryEmpty = true;
     private bool _isScreenshotsEmpty = true;
     private string? _playlistFilter;
+    private string? _activePlaylistPath;
+    private string _activePlaylistName = "Playlista";
+    private readonly List<string> _playlistSources = [];
+    private string? _lastPlayedPath;
+    private PlaylistLibraryEntry? _selectedLibraryPlaylist;
+    private bool _suppressLibrarySelection;
 
     public MainViewModel(AppServices services, string? startupFile = null)
     {
@@ -196,6 +202,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         CreateEqBands(settings);
         RefreshEqPresets(settings.EqPresetName);
         LoadPlaylistFromDisk();
+        RefreshPlaylistLibrary();
         InitializePlaybackModeState();
         InitializeCommands();
         InitializeTranscription();
@@ -211,6 +218,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public event EventHandler? SettingsRequested;
 
     public ObservableCollection<PlaylistItem> Playlist { get; } = [];
+    public ObservableCollection<PlaylistLibraryEntry> LibraryPlaylists { get; } = [];
     public ObservableCollection<AudioTrackViewModel> AudioTracks { get; } = [];
     public ObservableCollection<EqBandViewModel> EqBands { get; } = [];
     public ObservableCollection<EqPreset> EqPresets { get; } = [];
@@ -920,6 +928,29 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     // ---------------- Playlista ----------------
 
+    public PlaylistLibraryEntry? SelectedLibraryPlaylist
+    {
+        get => _selectedLibraryPlaylist;
+        set
+        {
+            if (!SetProperty(ref _selectedLibraryPlaylist, value) || _suppressLibrarySelection)
+            {
+                return;
+            }
+
+            if (value is not null)
+            {
+                Observe(OpenLibraryPlaylistAsync(value));
+            }
+        }
+    }
+
+    public string ActivePlaylistName => _activePlaylistName;
+
+    public bool HasLibraryPlaylists => LibraryPlaylists.Count > 0;
+
+    public bool HasPlaylistSources => _playlistSources.Count > 0;
+
     public PlaylistItem? SelectedPlaylistItem
     {
         get => _selectedPlaylistItem;
@@ -1227,8 +1258,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _shuffleQueue.Sync(Playlist.Select(item => item.Path), EffectiveCurrentItem?.Path);
     }
 
-    private int FindPlaylistIndex(string path)
+    private int FindPlaylistIndex(string? path)
     {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return -1;
+        }
+
         for (var i = 0; i < Playlist.Count; i++)
         {
             if (string.Equals(Playlist[i].Path, path, StringComparison.OrdinalIgnoreCase))
@@ -1395,22 +1431,44 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private void SaveCurrentPosition()
     {
-        if (_currentPath is null || Duration <= 0 || Position <= 1) return;
-        var path = _currentPath;
-        var title = Title;
-        var position = Position;
-        var duration = Duration;
-        _ = Task.Run(async () =>
+        if (!TryCapturePosition(out var path, out var title, out var position, out var duration))
         {
-            try
-            {
-                await _services.History.SavePositionAsync(path, title, position, duration).ConfigureAwait(false);
-            }
-            catch (Exception ex)
-            {
-                _logger.Warn($"Nie udało się zapisać pozycji odtwarzania: {ex.Message}");
-            }
-        });
+            return;
+        }
+
+        _ = Task.Run(() => SavePositionCoreAsync(path, title, position, duration));
+    }
+
+    private Task SaveCurrentPositionAsync()
+    {
+        return TryCapturePosition(out var path, out var title, out var position, out var duration)
+            ? SavePositionCoreAsync(path, title, position, duration)
+            : Task.CompletedTask;
+    }
+
+    private bool TryCapturePosition(
+        out string path,
+        out string title,
+        out double position,
+        out double duration)
+    {
+        path = _currentPath ?? string.Empty;
+        title = Title;
+        position = Position;
+        duration = Duration;
+        return _currentPath is not null && Duration > 0 && Position > 1;
+    }
+
+    private async Task SavePositionCoreAsync(string path, string title, double position, double duration)
+    {
+        try
+        {
+            await _services.History.SavePositionAsync(path, title, position, duration).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się zapisać pozycji odtwarzania: {ex.Message}");
+        }
     }
 
     public void SaveState()

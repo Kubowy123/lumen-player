@@ -19,7 +19,7 @@ public sealed partial class MainViewModel
         try
         {
             var state = _services.PlaylistStore.Load();
-            foreach (var path in state.Paths.Where(p => !string.IsNullOrWhiteSpace(p)))
+            foreach (var path in (state.Paths ?? []).Where(p => !string.IsNullOrWhiteSpace(p)))
             {
                 Playlist.Add(new PlaylistItem
                 {
@@ -28,9 +28,24 @@ public sealed partial class MainViewModel
                 });
             }
 
-            _currentIndex = state.CurrentIndex >= 0 && state.CurrentIndex < Playlist.Count
-                ? state.CurrentIndex
-                : (Playlist.Count > 0 ? 0 : -1);
+            _activePlaylistPath = string.IsNullOrWhiteSpace(state.PlaylistPath)
+                ? null
+                : state.PlaylistPath;
+            _activePlaylistName = string.IsNullOrWhiteSpace(state.PlaylistName)
+                ? "Playlista"
+                : state.PlaylistName!;
+            SetPlaylistSources(state.Sources, notify: false);
+            _lastPlayedPath = state.LastPlayedPath;
+
+            var restoredIndex = FindPlaylistIndex(_lastPlayedPath);
+            if (restoredIndex < 0)
+            {
+                restoredIndex = state.CurrentIndex >= 0 && state.CurrentIndex < Playlist.Count
+                    ? state.CurrentIndex
+                    : (Playlist.Count > 0 ? 0 : -1);
+            }
+
+            _currentIndex = restoredIndex;
             if (_currentIndex >= 0)
             {
                 _selectedPlaylistItem = Playlist[_currentIndex];
@@ -42,7 +57,292 @@ public sealed partial class MainViewModel
         }
     }
 
+    private void RefreshPlaylistLibrary()
+    {
+        try
+        {
+            var entries = _services.PlaylistLibrary.List();
+            _suppressLibrarySelection = true;
+            try
+            {
+                LibraryPlaylists.Clear();
+                foreach (var entry in entries)
+                {
+                    LibraryPlaylists.Add(entry);
+                }
+
+                _selectedLibraryPlaylist = _activePlaylistPath is null
+                    ? null
+                    : LibraryPlaylists.FirstOrDefault(e => SamePath(e.FilePath, _activePlaylistPath));
+                OnPropertyChanged(nameof(SelectedLibraryPlaylist));
+                OnPropertyChanged(nameof(HasLibraryPlaylists));
+                OnPropertyChanged(nameof(ActivePlaylistName));
+            }
+            finally
+            {
+                _suppressLibrarySelection = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się odświeżyć biblioteki playlist: {ex.Message}");
+        }
+    }
+
+    private async Task OpenLibraryPlaylistAsync(PlaylistLibraryEntry entry)
+    {
+        try
+        {
+            var document = PlaylistFileService.LoadDocument(entry.FilePath);
+            var loaded = await LoadPlaylistDocumentAsync(document, entry.FilePath, autoResume: true);
+            if (loaded)
+            {
+                ShowToast($"Wczytano playlistę: {entry.Name}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.Error($"Nie udało się wczytać playlisty '{entry.Name}'.", ex);
+            ShowToast("Nie udało się wczytać playlisty.", osd: false);
+        }
+    }
+
+    /// <summary>
+    /// Wczytuje playlistę i — jeżeli wcześniej odtwarzano materiał z tej listy —
+    /// wraca do niego oraz do zapisanej pozycji odtwarzania.
+    /// </summary>
+    private async Task<bool> LoadPlaylistDocumentAsync(
+        PlaylistDocumentData document,
+        string? libraryPath,
+        bool autoResume)
+    {
+        var targetPath = document.LastPlayedPath;
+        if (string.IsNullOrWhiteSpace(targetPath) || !File.Exists(targetPath))
+        {
+            targetPath = document.CurrentIndex >= 0 && document.CurrentIndex < document.Items.Count
+                ? document.Items[document.CurrentIndex].Path
+                : null;
+        }
+
+        // Jeżeli właśnie odtwarzany materiał należy do wczytywanej playlisty,
+        // nie przerywaj go — bieżąca pozycja jest wtedy „ostatnio odtwarzaną”.
+        var playingIndex = HasMedia ? IndexOfPath(document.Items, _currentPath) : -1;
+        if (playingIndex >= 0)
+        {
+            targetPath = _currentPath;
+        }
+
+        var targetIndex = playingIndex >= 0
+            ? playingIndex
+            : IndexOfPath(document.Items, targetPath);
+        if (targetIndex < 0 && document.CurrentIndex >= 0 && document.CurrentIndex < document.Items.Count)
+        {
+            targetIndex = document.CurrentIndex;
+        }
+
+        var samePlaylist = libraryPath is not null &&
+                           SamePath(libraryPath, _activePlaylistPath) &&
+                           PlaylistMatches(document.Items);
+
+        // Jeżeli aktualnie odtwarzany materiał nie należy do nowej playlisty,
+        // zatrzymaj go, aby lista i odtwarzanie pozostały spójne.
+        if (HasMedia && !string.IsNullOrWhiteSpace(_currentPath) &&
+            IndexOfPath(document.Items, _currentPath) < 0)
+        {
+            await StopAsync();
+        }
+
+        if (!string.IsNullOrWhiteSpace(libraryPath))
+        {
+            _activePlaylistPath = libraryPath;
+        }
+
+        if (!string.IsNullOrWhiteSpace(document.Name))
+        {
+            _activePlaylistName = document.Name;
+        }
+
+        SetPlaylistSources(document.Sources, notify: true);
+        _lastPlayedPath = targetPath;
+
+        if (!samePlaylist)
+        {
+            Playlist.Clear();
+            foreach (var item in document.Items)
+            {
+                Playlist.Add(item);
+            }
+        }
+
+        _currentIndex = targetIndex;
+        SelectedPlaylistItem = targetIndex >= 0 ? Playlist[targetIndex] : null;
+        OnPlaylistChanged();
+        RefreshPlaylistLibrary();
+
+        if (!autoResume || targetIndex < 0)
+        {
+            return true;
+        }
+
+        var targetItem = Playlist[targetIndex];
+        if (targetItem.IsMissing || !File.Exists(targetItem.Path))
+        {
+            targetItem.IsMissing = true;
+            ShowToast($"Brak pliku: {targetItem.FileName}", osd: false);
+            return true;
+        }
+
+        // Ten sam materiał jest już otwarty — nie przeładowuj go od nowa.
+        if (SamePath(_currentPath, targetItem.Path))
+        {
+            return true;
+        }
+
+        await PlayIndexAsync(targetIndex, allowResume: true);
+        return true;
+    }
+
+    private bool PlaylistMatches(IReadOnlyList<PlaylistItem> items)
+    {
+        if (Playlist.Count != items.Count)
+        {
+            return false;
+        }
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (!SamePath(Playlist[i].Path, items[i].Path))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static int IndexOfPath(IReadOnlyList<PlaylistItem> items, string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return -1;
+        }
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            if (SamePath(items[i].Path, path))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    private static bool SamePath(string? left, string? right)
+    {
+        if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+        {
+            return false;
+        }
+
+        return string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void SetPlaylistSources(IEnumerable<string>? sources, bool notify)
+    {
+        _playlistSources.Clear();
+        if (sources is not null)
+        {
+            foreach (var source in sources)
+            {
+                AddPlaylistSource(source, notify: false);
+            }
+        }
+
+        if (notify)
+        {
+            OnPropertyChanged(nameof(HasPlaylistSources));
+        }
+    }
+
+    private bool AddPlaylistSource(string? directory, bool notify = true)
+    {
+        if (string.IsNullOrWhiteSpace(directory))
+        {
+            return false;
+        }
+
+        string fullPath;
+        try
+        {
+            fullPath = Path.GetFullPath(directory);
+        }
+        catch
+        {
+            return false;
+        }
+
+        if (_playlistSources.Contains(fullPath, StringComparer.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        _playlistSources.Add(fullPath);
+        if (notify)
+        {
+            OnPropertyChanged(nameof(HasPlaylistSources));
+        }
+
+        return true;
+    }
+
+    private void SavePlaylistState()
+    {
+        try
+        {
+            _services.PlaylistStore.Save(new CurrentPlaylistState
+            {
+                Paths = Playlist.Select(p => p.Path).ToList(),
+                CurrentIndex = _currentIndex,
+                PlaylistPath = _activePlaylistPath,
+                PlaylistName = _activePlaylistName,
+                Sources = _playlistSources.ToList(),
+                LastPlayedPath = _lastPlayedPath
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się zapisać stanu playlisty: {ex.Message}");
+        }
+    }
+
+    private void PersistActivePlaylistDocument()
+    {
+        if (string.IsNullOrWhiteSpace(_activePlaylistPath) ||
+            !_activePlaylistPath.EndsWith(PlaylistLibraryService.Extension, StringComparison.OrdinalIgnoreCase) ||
+            !_services.PlaylistLibrary.IsLibraryFile(_activePlaylistPath))
+        {
+            return;
+        }
+
+        try
+        {
+            _services.PlaylistLibrary.SaveToFile(
+                _activePlaylistPath,
+                _activePlaylistName,
+                Playlist,
+                _playlistSources,
+                _currentIndex,
+                _lastPlayedPath);
+        }
+        catch (Exception ex)
+        {
+            _logger.Warn($"Nie udało się zapisać playlisty: {ex.Message}");
+        }
+    }
+
     private void RestorePlaylistSelection()
+
     {
         if (Playlist.Count == 0) return;
         if (_currentIndex < 0 || _currentIndex >= Playlist.Count)
@@ -78,6 +378,8 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasPlaylist));
         OnPropertyChanged(nameof(FilteredPlaylist));
         OnPropertyChanged(nameof(PlaylistCountText));
+        OnPropertyChanged(nameof(ActivePlaylistName));
+        OnPropertyChanged(nameof(HasPlaylistSources));
 
         try
         {
@@ -99,14 +401,8 @@ public sealed partial class MainViewModel
             _logger.Warn($"Nie udało się zsynchronizować stanu nawigacji: {ex.Message}");
         }
 
-        try
-        {
-            _services.PlaylistStore.Save(Playlist.Select(p => p.Path), _currentIndex);
-        }
-        catch (Exception ex)
-        {
-            _logger.Warn($"Nie udało się zapisać stanu playlisty: {ex.Message}");
-        }
+        SavePlaylistState();
+        PersistActivePlaylistDocument();
     }
 
     public async Task OpenFileDialogAsync()
@@ -153,7 +449,39 @@ public sealed partial class MainViewModel
         };
 
         if (dialog.ShowDialog() != true) return;
-        await AddPathsAsync([dialog.FolderName], playFirst: false, replace: false, expandFolders: true);
+        var folder = dialog.FolderName;
+        var wasEmpty = Playlist.Count == 0 && string.IsNullOrWhiteSpace(_activePlaylistPath);
+        await AddPathsAsync([folder], playFirst: false, replace: false, expandFolders: true);
+
+        // Playlista utworzona od zera z folderu trafia od razu do biblioteki,
+        // dzięki czemu można ją później szybko przełączyć i odświeżyć.
+        if (wasEmpty && string.IsNullOrWhiteSpace(_activePlaylistPath) && Playlist.Count > 0)
+        {
+            try
+            {
+                var name = Path.GetFileName(folder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+                if (string.IsNullOrWhiteSpace(name))
+                {
+                    name = "Playlista";
+                }
+
+                _activePlaylistPath = _services.PlaylistLibrary.SaveUnique(
+                    name,
+                    Playlist,
+                    _playlistSources,
+                    _currentIndex,
+                    _lastPlayedPath);
+                _activePlaylistName = Path.GetFileNameWithoutExtension(_activePlaylistPath);
+                SavePlaylistState();
+                PersistActivePlaylistDocument();
+                RefreshPlaylistLibrary();
+                OnPropertyChanged(nameof(ActivePlaylistName));
+            }
+            catch (Exception ex)
+            {
+                _logger.Warn($"Nie udało się dodać playlisty folderu do biblioteki: {ex.Message}");
+            }
+        }
     }
 
     public async Task AddPathsAsync(IEnumerable<string> paths, bool playFirst, bool replace, bool expandFolders = false)
@@ -161,14 +489,13 @@ public sealed partial class MainViewModel
         try
         {
             var files = new List<string>();
+            var sourceDirectories = new List<string>();
             foreach (var path in paths)
             {
                 if (Directory.Exists(path))
                 {
-                    if (expandFolders || true)
-                    {
-                        files.AddRange(MediaFileEnumerator.EnumerateMediaFiles(path, recursive: true));
-                    }
+                    sourceDirectories.Add(path);
+                    files.AddRange(MediaFileEnumerator.EnumerateMediaFiles(path, recursive: true));
                 }
                 else if (File.Exists(path) && SupportedFormats.IsMediaFile(path))
                 {
@@ -192,6 +519,15 @@ public sealed partial class MainViewModel
                 Playlist.Clear();
                 _currentIndex = -1;
                 SelectedPlaylistItem = null;
+                _activePlaylistPath = null;
+                _activePlaylistName = "Playlista";
+                _lastPlayedPath = null;
+                SetPlaylistSources(null, notify: true);
+            }
+
+            foreach (var directory in sourceDirectories)
+            {
+                AddPlaylistSource(directory);
             }
 
             var existing = new HashSet<string>(Playlist.Select(p => p.Path), StringComparer.OrdinalIgnoreCase);
@@ -290,8 +626,13 @@ public sealed partial class MainViewModel
         if (Playlist.Count == 0) return;
         Playlist.Clear();
         _currentIndex = -1;
+        _lastPlayedPath = null;
+        _activePlaylistPath = null;
+        _activePlaylistName = "Playlista";
+        SetPlaylistSources(null, notify: true);
         SelectedPlaylistItem = null;
         OnPlaylistChanged();
+        RefreshPlaylistLibrary();
         if (HasMedia)
         {
             await StopAsync();
@@ -313,13 +654,32 @@ public sealed partial class MainViewModel
             Title = "Zapisz playlistę",
             Filter = SupportedFormats.PlaylistFilter,
             DefaultExt = ".lumenplaylist",
-            FileName = "playlista.lumenplaylist"
+            InitialDirectory = _services.Paths.PlaylistsDirectory,
+            FileName = PlaylistLibraryService.SanitizeFileName(_activePlaylistName) + ".lumenplaylist"
         };
 
         if (dialog.ShowDialog() != true) return;
         try
         {
-            PlaylistFileService.Save(dialog.FileName, Playlist);
+            var name = Path.GetFileNameWithoutExtension(dialog.FileName);
+            PlaylistFileService.Save(
+                dialog.FileName,
+                Playlist,
+                name,
+                _playlistSources,
+                _currentIndex,
+                _lastPlayedPath);
+
+            if (_services.PlaylistLibrary.IsLibraryFile(dialog.FileName) &&
+                dialog.FileName.EndsWith(PlaylistLibraryService.Extension, StringComparison.OrdinalIgnoreCase))
+            {
+                _activePlaylistPath = dialog.FileName;
+                _activePlaylistName = name;
+                SavePlaylistState();
+                RefreshPlaylistLibrary();
+                OnPropertyChanged(nameof(ActivePlaylistName));
+            }
+
             ShowToast($"Zapisano playlistę: {Path.GetFileName(dialog.FileName)}");
         }
         catch (Exception ex)
@@ -331,28 +691,110 @@ public sealed partial class MainViewModel
         await Task.CompletedTask;
     }
 
+    public async Task SavePlaylistToLibraryAsync()
+    {
+        if (Playlist.Count == 0)
+        {
+            ShowToast("Playlista jest pusta.", osd: false);
+            return;
+        }
+
+        var name = Views.PromptDialog.Ask(
+            null,
+            "Zapisz w bibliotece",
+            "Nazwa playlisty:",
+            string.IsNullOrWhiteSpace(_activePlaylistName) ? "Playlista" : _activePlaylistName);
+        if (name is null)
+        {
+            return;
+        }
+
+        try
+        {
+            _activePlaylistPath = _services.PlaylistLibrary.Save(
+                name,
+                Playlist,
+                _playlistSources,
+                _currentIndex,
+                _lastPlayedPath);
+            _activePlaylistName = name;
+            SavePlaylistState();
+            PersistActivePlaylistDocument();
+            RefreshPlaylistLibrary();
+            OnPropertyChanged(nameof(ActivePlaylistName));
+            ShowToast($"Zapisano playlistę w bibliotece: {name}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Nie udało się zapisać playlisty w bibliotece.", ex);
+            ShowToast("Nie udało się zapisać playlisty w bibliotece.", osd: false);
+        }
+
+        await Task.CompletedTask;
+    }
+
+    public async Task RefreshPlaylistAsync()
+    {
+        if (_playlistSources.Count == 0)
+        {
+            ShowToast("Ta playlista nie ma folderu źródłowego do odświeżenia.", osd: false);
+            return;
+        }
+
+        try
+        {
+            var result = PlaylistSourceRefresher.Refresh(Playlist, _playlistSources);
+            if (!result.HasSources)
+            {
+                ShowToast("Brak folderów źródłowych do odświeżenia.", osd: false);
+                return;
+            }
+
+            var currentPath = _currentPath ?? _lastPlayedPath;
+            Playlist.Clear();
+            foreach (var item in result.Items)
+            {
+                Playlist.Add(item);
+            }
+
+            _currentIndex = FindPlaylistIndex(currentPath);
+            SelectedPlaylistItem = _currentIndex >= 0
+                ? Playlist[_currentIndex]
+                : Playlist.FirstOrDefault(i => !i.IsMissing) ?? Playlist.FirstOrDefault();
+
+            OnPlaylistChanged();
+            ShowToast($"Odświeżono playlistę: +{result.Added}, −{result.Removed}");
+        }
+        catch (Exception ex)
+        {
+            _logger.Error("Nie udało się odświeżyć playlisty.", ex);
+            ShowToast("Nie udało się odświeżyć playlisty.", osd: false);
+        }
+
+        await Task.CompletedTask;
+    }
+
     public async Task OpenPlaylistDialogAsync()
     {
         var dialog = new OpenFileDialog
         {
             Title = "Otwórz playlistę",
             Filter = SupportedFormats.PlaylistFilter,
-            Multiselect = false
+            Multiselect = false,
+            InitialDirectory = Directory.Exists(Settings.LastDirectory)
+                ? Settings.LastDirectory
+                : _services.Paths.PlaylistsDirectory
         };
 
         if (dialog.ShowDialog() != true) return;
         try
         {
-            var items = PlaylistFileService.Load(dialog.FileName);
-            Playlist.Clear();
-            foreach (var item in items)
-            {
-                Playlist.Add(item);
-            }
-
-            _currentIndex = -1;
-            SelectedPlaylistItem = Playlist.FirstOrDefault();
-            OnPlaylistChanged();
+            var document = PlaylistFileService.LoadDocument(dialog.FileName);
+            var libraryPath = _services.PlaylistLibrary.Import(dialog.FileName, document);
+            var libraryDocument = _services.PlaylistLibrary.IsLibraryFile(libraryPath)
+                ? PlaylistFileService.LoadDocument(libraryPath)
+                : document;
+            await LoadPlaylistDocumentAsync(libraryDocument, libraryPath, autoResume: true);
             ShowToast($"Wczytano playlistę ({Playlist.Count} pozycji)");
         }
         catch (Exception ex)
@@ -360,8 +802,6 @@ public sealed partial class MainViewModel
             _logger.Error("Nie udało się wczytać playlisty.", ex);
             ShowToast("Nie udało się wczytać playlisty.", osd: false);
         }
-
-        await Task.CompletedTask;
     }
 
     // ---------------- Historia ----------------

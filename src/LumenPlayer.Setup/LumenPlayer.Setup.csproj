@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>LumenPlayerSetup</AssemblyName>
+    <RootNamespace>LumenPlayer.Setup</RootNamespace>
+    <ApplicationIcon>..\LumenPlayer.App\Assets\lumen.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>Lumen Player</Product>
+    <Description>Instalator Lumen Player</Description>
+    <Authors>Lumen Player</Authors>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <SatelliteResourceLanguages>pl;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LumenPlayer.Integration\LumenPlayer.Integration.csproj" />
+  </ItemGroup>
+
+</Project>

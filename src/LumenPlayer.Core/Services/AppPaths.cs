@@ -21,6 +21,9 @@ public sealed class AppPaths
     public string LogsDirectory => Path.Combine(RootDirectory, "logs");
     public string MpvConfigDirectory => Path.Combine(RootDirectory, "mpv");
     public string ModelsDirectory => Path.Combine(RootDirectory, "models");
+
+    /// <summary>Modele dołączone do instalacji (obok LumenPlayer.exe), tylko do odczytu.</summary>
+    public string BundledModelsDirectory => Path.Combine(AppContext.BaseDirectory, "models");
     public string TranscriptionDirectory => Path.Combine(RootDirectory, "transcription");
 
     /// <summary>Katalog modeli whisper (uwzględnia niestandardową lokalizację z ustawień).</summary>

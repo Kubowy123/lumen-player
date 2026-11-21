@@ -114,18 +114,54 @@ public static class TranscriptionModelCatalog
         new("ggml-large-v3-turbo.bin", "Large v3 Turbo (wielojęzyczny)", 1_624_555_275, BaseUrl + "ggml-large-v3-turbo.bin")
     ];
 
-    public static IReadOnlyList<TranscriptionModelInfo> Discover(string directory)
+    public static IReadOnlyList<TranscriptionModelInfo> Discover(string directory, params string[] additionalDirectories)
     {
+        var directories = new List<string>();
+        var seenDirectories = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in new[] { directory }.Concat(additionalDirectories ?? []))
+        {
+            if (string.IsNullOrWhiteSpace(candidate))
+            {
+                continue;
+            }
+
+            string full;
+            try
+            {
+                full = System.IO.Path.GetFullPath(candidate);
+            }
+            catch
+            {
+                continue;
+            }
+
+            if (seenDirectories.Add(full))
+            {
+                directories.Add(full);
+            }
+        }
+
+        if (directories.Count == 0)
+        {
+            directories.Add(directory);
+        }
+
         var result = new List<TranscriptionModelInfo>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var definition in Known)
         {
-            var path = System.IO.Path.Combine(directory, definition.FileName);
-            var exists = File.Exists(path);
-            long size = 0;
-            if (exists)
+            string? foundPath = null;
+            long foundSize = 0;
+            foreach (var candidateDirectory in directories)
             {
+                var path = System.IO.Path.Combine(candidateDirectory, definition.FileName);
+                if (!File.Exists(path))
+                {
+                    continue;
+                }
+
+                long size;
                 try
                 {
                     size = new FileInfo(path).Length;
@@ -134,6 +170,13 @@ public static class TranscriptionModelCatalog
                 {
                     size = 0;
                 }
+
+                if (size > 0)
+                {
+                    foundPath = path;
+                    foundSize = size;
+                    break;
+                }
             }
 
             seen.Add(definition.FileName);
@@ -141,51 +184,54 @@ public static class TranscriptionModelCatalog
             {
                 FileName = definition.FileName,
                 Name = definition.Name,
-                Path = path,
-                SizeBytes = size,
-                IsInstalled = exists && size > 0,
+                Path = foundPath ?? System.IO.Path.Combine(directory, definition.FileName),
+                SizeBytes = foundSize,
+                IsInstalled = foundPath is not null,
                 IsKnown = true,
                 DownloadUrl = definition.DownloadUrl,
                 ApproximateBytes = definition.ApproximateBytes
             });
         }
 
-        if (!Directory.Exists(directory))
+        foreach (var candidateDirectory in directories)
         {
-            return result;
-        }
-
-        try
-        {
-            foreach (var file in Directory.EnumerateFiles(directory, "ggml-*.bin", SearchOption.TopDirectoryOnly))
+            if (!Directory.Exists(candidateDirectory))
             {
-                var name = System.IO.Path.GetFileName(file);
-                if (!seen.Add(name)) continue;
-
-                long size = 0;
-                try
-                {
-                    size = new FileInfo(file).Length;
-                }
-                catch
-                {
-                    size = 0;
-                }
-
-                result.Add(new TranscriptionModelInfo
-                {
-                    FileName = name,
-                    Name = System.IO.Path.GetFileNameWithoutExtension(name),
-                    Path = file,
-                    SizeBytes = size,
-                    IsInstalled = size > 0,
-                    IsKnown = false
-                });
+                continue;
             }
-        }
-        catch
-        {
-            // Katalog może być chwilowo niedostępny — zwracamy znane pozycje.
+
+            try
+            {
+                foreach (var file in Directory.EnumerateFiles(candidateDirectory, "ggml-*.bin", SearchOption.TopDirectoryOnly))
+                {
+                    var name = System.IO.Path.GetFileName(file);
+                    if (!seen.Add(name)) continue;
+
+                    long size = 0;
+                    try
+                    {
+                        size = new FileInfo(file).Length;
+                    }
+                    catch
+                    {
+                        size = 0;
+                    }
+
+                    result.Add(new TranscriptionModelInfo
+                    {
+                        FileName = name,
+                        Name = System.IO.Path.GetFileNameWithoutExtension(name),
+                        Path = file,
+                        SizeBytes = size,
+                        IsInstalled = size > 0,
+                        IsKnown = false
+                    });
+                }
+            }
+            catch
+            {
+                // Katalog może być chwilowo niedostępny — zwracamy pozostałe pozycje.
+            }
         }
 
         return result;

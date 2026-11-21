@@ -73,3 +73,6 @@ Desktop.ini
 *.secrets.json
 .env
 .env.*
+
+# Installer output (large binary)
+dist/

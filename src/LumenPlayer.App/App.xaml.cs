@@ -23,6 +23,12 @@ public partial class App : Application
 
         ShutdownMode = ShutdownMode.OnMainWindowClose;
 
+        if (Uninstaller.IsRequested(e.Args))
+        {
+            Shutdown(Uninstaller.Run(e.Args));
+            return;
+        }
+
         try
         {
             _services = AppServices.Create();

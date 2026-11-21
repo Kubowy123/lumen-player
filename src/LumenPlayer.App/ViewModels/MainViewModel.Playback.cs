@@ -772,6 +772,7 @@ public sealed partial class MainViewModel
 
             _currentPath = path;
             _lastStoppedPath = null;
+            _lastPlayedPath = path;
             _currentIndex = playlistIndex >= 0 && playlistIndex < Playlist.Count ? playlistIndex : EnsurePlaylistContains(path);
             var item = _currentIndex >= 0 && _currentIndex < Playlist.Count ? Playlist[_currentIndex] : null;
             if (item is not null)
@@ -830,6 +831,8 @@ public sealed partial class MainViewModel
                 _ = RefreshHistoryAsync();
             }
 
+            SavePlaylistState();
+            PersistActivePlaylistDocument();
             _logger.Info($"Odtwarzanie: {path} ({Duration:0.0} s, wideo: {HasVideo})");
         }
         catch (Exception ex)
@@ -936,6 +939,8 @@ public sealed partial class MainViewModel
         SubtitleOptions.Clear();
         ExternalSubtitleCandidates.Clear();
         SetStatus(PlaybackStatus.Stopped, "Zatrzymano");
+        SavePlaylistState();
+        PersistActivePlaylistDocument();
         ShowToast("Odtwarzanie zatrzymane", osd: false);
     }
 
@@ -1121,7 +1126,11 @@ public sealed partial class MainViewModel
         }
     }
 
-    private async Task<bool> PlayIndexAsync(int index, double start = 0, bool updateNavigationHistory = true)
+    private async Task<bool> PlayIndexAsync(
+        int index,
+        double start = 0,
+        bool updateNavigationHistory = true,
+        bool allowResume = true)
     {
         if (index < 0 || index >= Playlist.Count) return false;
         var item = Playlist[index];
@@ -1138,7 +1147,7 @@ public sealed partial class MainViewModel
             item.Path,
             start,
             autoPlay: true,
-            allowResume: false,
+            allowResume,
             updateNavigationHistory: updateNavigationHistory);
         return true;
     }

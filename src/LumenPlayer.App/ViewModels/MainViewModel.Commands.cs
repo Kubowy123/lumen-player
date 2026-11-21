@@ -19,6 +19,8 @@ public sealed partial class MainViewModel
     public ICommand AddFolderCommand { get; private set; } = null!;
     public ICommand OpenPlaylistCommand { get; private set; } = null!;
     public ICommand SavePlaylistCommand { get; private set; } = null!;
+    public ICommand SavePlaylistToLibraryCommand { get; private set; } = null!;
+    public ICommand RefreshPlaylistCommand { get; private set; } = null!;
     public ICommand ClearPlaylistCommand { get; private set; } = null!;
     public ICommand PlaySelectedCommand { get; private set; } = null!;
     public ICommand RemovePlaylistItemCommand { get; private set; } = null!;
@@ -81,6 +83,8 @@ public sealed partial class MainViewModel
         AddFolderCommand = new AsyncRelayCommand(AddFolderDialogAsync);
         OpenPlaylistCommand = new AsyncRelayCommand(OpenPlaylistDialogAsync);
         SavePlaylistCommand = new AsyncRelayCommand(SavePlaylistDialogAsync);
+        SavePlaylistToLibraryCommand = new AsyncRelayCommand(SavePlaylistToLibraryAsync);
+        RefreshPlaylistCommand = new AsyncRelayCommand(RefreshPlaylistAsync, () => _playlistSources.Count > 0);
         ClearPlaylistCommand = new AsyncRelayCommand(ClearPlaylistAsync);
         PlaySelectedCommand = new AsyncRelayCommand(p => PlayPlaylistItemAsync(p as PlaylistItem ?? SelectedPlaylistItem));
         RemovePlaylistItemCommand = new AsyncRelayCommand(p => RemovePlaylistItemAsync(p as PlaylistItem ?? SelectedPlaylistItem));
@@ -165,7 +169,9 @@ public sealed partial class MainViewModel
         _mixTimer.Stop();
         _videoTimer.Stop();
         _toastTimer.Stop();
-        SaveCurrentPosition();
+        await SaveCurrentPositionAsync();
+        SavePlaylistState();
+        PersistActivePlaylistDocument();
         SaveState();
         await ShutdownTranscriptionAsync();
         await DisposeEngineAsync();

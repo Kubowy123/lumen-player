@@ -15,6 +15,7 @@ public sealed class AppServices : IDisposable
         ScreenshotStore screenshots,
         AudioTrackConfigStore audioTracks,
         CurrentPlaylistStore playlistStore,
+        PlaylistLibraryService playlistLibrary,
         string? mpvPath)
     {
         Paths = paths;
@@ -24,6 +25,7 @@ public sealed class AppServices : IDisposable
         Screenshots = screenshots;
         AudioTracks = audioTracks;
         PlaylistStore = playlistStore;
+        PlaylistLibrary = playlistLibrary;
         MpvPath = mpvPath;
     }
 
@@ -35,6 +37,7 @@ public sealed class AppServices : IDisposable
     public ScreenshotStore Screenshots { get; }
     public AudioTrackConfigStore AudioTracks { get; }
     public CurrentPlaylistStore PlaylistStore { get; }
+    public PlaylistLibraryService PlaylistLibrary { get; }
     public string? MpvPath { get; }
 
     public static AppServices Create()
@@ -71,6 +74,7 @@ public sealed class AppServices : IDisposable
             new ScreenshotStore(paths.ScreenshotsIndex, logger),
             new AudioTrackConfigStore(paths.AudioTracksFile, logger),
             new CurrentPlaylistStore(paths.CurrentPlaylistFile, logger),
+            new PlaylistLibraryService(paths.PlaylistsDirectory, logger),
             mpvPath);
     }
 
