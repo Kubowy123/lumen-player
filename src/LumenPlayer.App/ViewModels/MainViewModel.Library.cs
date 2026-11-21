@@ -198,7 +198,9 @@ public sealed partial class MainViewModel
             return true;
         }
 
-        await PlayIndexAsync(targetIndex, allowResume: true);
+        // Wczytaj ostatni materiał zatrzymany w zapisanym miejscu — użytkownik
+        // wznawia odtwarzanie dopiero przyciskiem play/pauza.
+        await PlayIndexAsync(targetIndex, allowResume: true, autoPlay: false);
         return true;
     }
 

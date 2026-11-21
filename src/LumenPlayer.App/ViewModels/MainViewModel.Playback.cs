@@ -1130,7 +1130,8 @@ public sealed partial class MainViewModel
         int index,
         double start = 0,
         bool updateNavigationHistory = true,
-        bool allowResume = true)
+        bool allowResume = true,
+        bool autoPlay = true)
     {
         if (index < 0 || index >= Playlist.Count) return false;
         var item = Playlist[index];
@@ -1146,7 +1147,7 @@ public sealed partial class MainViewModel
         await OpenPathAsync(
             item.Path,
             start,
-            autoPlay: true,
+            autoPlay,
             allowResume,
             updateNavigationHistory: updateNavigationHistory);
         return true;
