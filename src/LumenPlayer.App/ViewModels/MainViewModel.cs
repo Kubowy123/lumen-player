@@ -213,6 +213,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public AppPaths Paths => _services.Paths;
     public IAppLogger Logger => _logger;
 
+    /// <summary>Wersja aplikacji pokazywana na pasku stanu.</summary>
+    public string AppVersionText => $"{AppInfo.Name} {AppInfo.VersionDisplay}";
+
     public event EventHandler<bool>? FullscreenChanged;
     public event EventHandler<bool>? MiniPlayerChanged;
     public event EventHandler? SettingsRequested;

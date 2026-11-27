@@ -461,6 +461,7 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(AbLoopEnd));
         OnPropertyChanged(nameof(IsAbLoopActive));
         OnPropertyChanged(nameof(AbLoopText));
+        System.Windows.Input.CommandManager.InvalidateRequerySuggested();
     }
 
     private void OnEngineFileLoaded(object? sender, MpvFileLoadedEventArgs e)

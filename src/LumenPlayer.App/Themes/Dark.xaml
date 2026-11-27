@@ -800,6 +800,7 @@
                                        FontSize="{TemplateBinding FontSize}"
                                        Foreground="{StaticResource App.TextDim}"
                                        Margin="{TemplateBinding Padding}"
+                                       Padding="5,0,0,0"
                                        VerticalAlignment="Center"
                                        IsHitTestVisible="False"
                                        Visibility="Collapsed" />

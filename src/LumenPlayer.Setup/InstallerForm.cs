@@ -434,6 +434,8 @@ internal sealed class InstallerForm : Form
 
     private void ShowFinish(InstallResult result)
     {
+        // Instalacja zakończona — odblokuj zamykanie okna (X i „Zakończ”).
+        SetInstalling(false);
         _installedExecutable = result.ExecutablePath;
         _finishInfo.Text =
             "Lokalizacja: " + result.InstallDirectory + Environment.NewLine + Environment.NewLine +

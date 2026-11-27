@@ -9,8 +9,8 @@
     <AssemblyName>LumenPlayerSetup</AssemblyName>
     <RootNamespace>LumenPlayer.Setup</RootNamespace>
     <ApplicationIcon>..\LumenPlayer.App\Assets\lumen.ico</ApplicationIcon>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.1.1</Version>
+    <FileVersion>1.1.1.0</FileVersion>
     <Product>Lumen Player</Product>
     <Description>Instalator Lumen Player</Description>
     <Authors>Lumen Player</Authors>

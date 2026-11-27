@@ -31,7 +31,7 @@ Jednoplikowy instalator buduje się lokalnie:
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-Wynik: `dist\LumenPlayer-1.0.0-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
+Wynik: `dist\LumenPlayer-1.1.1-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
 Instalator jest self-contained (`win-x64`) i zawiera mpv, FFmpeg, whisper.cpp
 oraz model `ggml-base`, więc po instalacji nie wymaga .NET Runtime ani
 pobierania zależności. Instalacja odbywa się dla bieżącego użytkownika
@@ -48,7 +48,7 @@ Instalator:
   klatkę z filmu (podgląd) zamiast ikony aplikacji,
 - dodaje wpis w „Aplikacje i funkcje” wraz z odinstalowaniem.
 
-Tryb cichy: `LumenPlayer-1.0.0-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
+Tryb cichy: `LumenPlayer-1.1.1-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
 Log instalacji: `%TEMP%\LumenPlayer-Setup.log`. Instalator nie jest podpisany
 certyfikatem — SmartScreen może pokazać ostrzeżenie (Więcej informacji →
 Uruchom mimo to).

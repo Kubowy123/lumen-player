@@ -116,7 +116,7 @@ public sealed partial class MainViewModel
         ToggleSubtitlesCommand = new RelayCommand(ToggleSubtitles);
         SetAbLoopACommand = new AsyncRelayCommand(SetAbPointAAsync);
         SetAbLoopBCommand = new AsyncRelayCommand(SetAbPointBAsync);
-        ClearAbLoopCommand = new AsyncRelayCommand(ClearAbLoopAsync);
+        ClearAbLoopCommand = new AsyncRelayCommand(ClearAbLoopAsync, () => IsAbLoopActive);
         ResetVideoCommand = new RelayCommand(ResetVideoAdjustments);
         ResetAudioMixCommand = new AsyncRelayCommand(ResetAudioMixAsync);
         ResetEqCommand = new RelayCommand(ResetEq);

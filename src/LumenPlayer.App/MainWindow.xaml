@@ -1430,6 +1430,10 @@
                                     Content="A" FontSize="12" FontWeight="SemiBold" />
                             <Button Style="{StaticResource IconButton}" Command="{Binding SetAbLoopBCommand}" ToolTip="Ustaw punkt B (B)"
                                     Content="B" FontSize="12" FontWeight="SemiBold" />
+                            <Button Style="{StaticResource IconButton}" Command="{Binding ClearAbLoopCommand}"
+                                    ToolTip="Wyczyść pętlę A-B (C)">
+                                <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="12" />
+                            </Button>
                             <Button Style="{StaticResource IconButton}" Command="{Binding MiniPlayerCommand}" ToolTip="Mini player (Ctrl+M)">
                                 <TextBlock Text="&#xE8A7;" Style="{StaticResource IconText}" FontSize="14" />
                             </Button>
@@ -1462,7 +1466,7 @@
                         <TextBlock Text="{Binding MemoryText}" Style="{StaticResource DimText}" Margin="0,0,14,0" />
                         <TextBlock Text="{Binding VideoInfoText}" Style="{StaticResource DimText}" />
                     </StackPanel>
-                    <TextBlock Grid.Column="2" Text="Lumen Player 1.0" Style="{StaticResource DimText}" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="2" Text="{Binding AppVersionText}" Style="{StaticResource DimText}" VerticalAlignment="Center" />
                 </Grid>
             </Border>
         </Grid>
