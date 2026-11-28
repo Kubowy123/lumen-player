@@ -48,6 +48,13 @@ Instalator:
   klatkę z filmu (podgląd) zamiast ikony aplikacji,
 - dodaje wpis w „Aplikacje i funkcje” wraz z odinstalowaniem.
 
+### Wersje
+
+- **1.0.0** — pierwsze wydanie: odtwarzacz, playlisty i biblioteka.
+- **1.1.0** — Live Transcription (whisper.cpp).
+- **1.1.1** — poprawki instalatora (zamykanie okna) oraz przycisk czyszczenia pętli A-B.
+- **1.1.2** — kursor w polu wyszukiwania playlisty nie nachodzi już na podpowiedź.
+
 Tryb cichy: `LumenPlayer-1.1.2-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
 Log instalacji: `%TEMP%\LumenPlayer-Setup.log`. Instalator nie jest podpisany
 certyfikatem — SmartScreen może pokazać ostrzeżenie (Więcej informacji →
