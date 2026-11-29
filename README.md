@@ -28,13 +28,13 @@ dotnet run --project .\src\LumenPlayer.App
 Jednoplikowy instalator buduje się lokalnie:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -Label poprawki
+powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -Label poprawki-odtwarzania-i-interfejsu
 ```
 
-Wynik: `dist\LumenPlayer-26.1.3-poprawki-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
+Wynik: `dist\LumenPlayer-26.1.4-poprawki-odtwarzania-i-interfejsu-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
 Parametr `-Label` dodaje do nazwy pliku krótki opis zmian; bez niego powstaje
 `LumenPlayer-<wersja>-Setup.exe`. Wersja w aplikacji i instalatorze to zawsze
-samo `26.1.3` (opis występuje wyłącznie w nazwie pliku).
+samo `26.1.4` (opis występuje wyłącznie w nazwie pliku).
 Instalator jest self-contained (`win-x64`) i zawiera mpv, FFmpeg, whisper.cpp
 oraz model `ggml-base`, więc po instalacji nie wymaga .NET Runtime ani
 pobierania zależności. Instalacja odbywa się dla bieżącego użytkownika
@@ -53,16 +53,17 @@ Instalator:
 
 ### Wersje
 
-Numeracja: **ROK.UPDATE.FIX** (np. `26.1.3` = rok 2026, pierwsza aktualizacja, trzecia poprawka).
+Numeracja: **ROK.UPDATE.FIX** (np. `26.1.4` = rok 2026, pierwsza aktualizacja, czwarta poprawka).
 Wcześniejsze wydania używały schematu `1.x.y`:
 
 - **1.0.0** — pierwsze wydanie: odtwarzacz, playlisty i biblioteka.
 - **1.1.0** — Live Transcription (whisper.cpp).
 - **1.1.1** — poprawki instalatora (zamykanie okna) oraz przycisk czyszczenia pętli A-B.
 - **1.1.2** — kursor w polu wyszukiwania playlisty nie nachodzi już na podpowiedź.
-- **26.1.3** — nowa numeracja; ponowne odtwarzanie po końcu materiału, przewijanie po końcu i ikona zamykania Ustawień.
+- **26.1.3** — nowa numeracja (ROK.UPDATE.FIX).
+- **26.1.4** — „Odtwórz” po końcu materiału wznawia odtwarzanie (także po restarcie i z historii), przewijanie po końcu startuje od wybranego punktu, naprawiona ikona zamykania Ustawień.
 
-Tryb cichy: `LumenPlayer-26.1.3-poprawki-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
+Tryb cichy: `LumenPlayer-26.1.4-poprawki-odtwarzania-i-interfejsu-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
 Log instalacji: `%TEMP%\LumenPlayer-Setup.log`. Instalator nie jest podpisany
 certyfikatem — SmartScreen może pokazać ostrzeżenie (Więcej informacji →
 Uruchom mimo to).
