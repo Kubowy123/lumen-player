@@ -31,7 +31,7 @@ Jednoplikowy instalator buduje się lokalnie:
 powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1
 ```
 
-Wynik: `dist\LumenPlayer-1.1.2-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
+Wynik: `dist\LumenPlayer-26.1.3-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
 Instalator jest self-contained (`win-x64`) i zawiera mpv, FFmpeg, whisper.cpp
 oraz model `ggml-base`, więc po instalacji nie wymaga .NET Runtime ani
 pobierania zależności. Instalacja odbywa się dla bieżącego użytkownika
@@ -50,12 +50,16 @@ Instalator:
 
 ### Wersje
 
+Numeracja: **ROK.UPDATE.FIX** (np. `26.1.3` = rok 2026, pierwsza aktualizacja, trzecia poprawka).
+Wcześniejsze wydania używały schematu `1.x.y`:
+
 - **1.0.0** — pierwsze wydanie: odtwarzacz, playlisty i biblioteka.
 - **1.1.0** — Live Transcription (whisper.cpp).
 - **1.1.1** — poprawki instalatora (zamykanie okna) oraz przycisk czyszczenia pętli A-B.
 - **1.1.2** — kursor w polu wyszukiwania playlisty nie nachodzi już na podpowiedź.
+- **26.1.3** — nowa numeracja; „Odtwórz” po zakończeniu materiału wznawia go od początku.
 
-Tryb cichy: `LumenPlayer-1.1.2-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
+Tryb cichy: `LumenPlayer-26.1.3-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
 Log instalacji: `%TEMP%\LumenPlayer-Setup.log`. Instalator nie jest podpisany
 certyfikatem — SmartScreen może pokazać ostrzeżenie (Więcej informacji →
 Uruchom mimo to).

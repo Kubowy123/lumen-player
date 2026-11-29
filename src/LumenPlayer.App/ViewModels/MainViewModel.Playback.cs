@@ -892,6 +892,19 @@ public sealed partial class MainViewModel
             return;
         }
 
+        // Po zakończeniu materiału (koniec playlisty albo wyłączone automatyczne
+        // przejście do następnego pliku) mpv jest już bezczynny. „Odtwórz” ma wtedy
+        // wczytać bieżący materiał od początku — bez konieczności klikania „Zatrzymaj”.
+        if (Status == PlaybackStatus.Ended && !string.IsNullOrWhiteSpace(_currentPath))
+        {
+            await OpenPathAsync(
+                _currentPath,
+                startSeconds: 0,
+                autoPlay: true,
+                allowResume: false);
+            return;
+        }
+
         if (_engine is not { IsRunning: true }) return;
         try
         {

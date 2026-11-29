@@ -16,8 +16,8 @@
     <RootNamespace>LumenPlayer.App</RootNamespace>
     <ApplicationIcon>Assets\lumen.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>1.1.2</Version>
-    <FileVersion>1.1.2.0</FileVersion>
+    <Version>26.1.3</Version>
+    <FileVersion>26.1.3.0</FileVersion>
     <Authors>Lumen Player</Authors>
     <Product>Lumen Player</Product>
     <Description>Zaawansowany odtwarzacz multimedialny dla Windows (mpv + WPF).</Description>
