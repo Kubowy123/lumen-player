@@ -837,7 +837,8 @@ public sealed partial class MainViewModel
             return;
         }
 
-        await OpenPathAsync(entry.Path, entry.Position, autoPlay: true, allowResume: false);
+        var position = entry.CanResume ? entry.Position : 0;
+        await OpenPathAsync(entry.Path, position, autoPlay: true, allowResume: false);
     }
 
     public async Task RemoveHistoryAsync(HistoryEntry? entry)

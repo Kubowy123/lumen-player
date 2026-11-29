@@ -16,8 +16,13 @@
 .PARAMETER SkipPublish
     Ponowna kompresja i pakowanie bez publikowania aplikacji.
 
+.PARAMETER Label
+    Krótki opis zmian dodawany do nazwy pliku (np. „poprawki”):
+    LumenPlayer-<wersja>-<Label>-Setup.exe. Tylko litery, cyfry, kropka,
+    podkreślenie i myślnik.
+
 .EXAMPLE
-    pwsh -File scripts\build-installer.ps1
+    pwsh -File scripts\build-installer.ps1 -Label poprawki
     powershell -ExecutionPolicy Bypass -File scripts\build-installer.ps1
 #>
 [CmdletBinding()]
@@ -26,6 +31,7 @@ param(
     [string]$Runtime = 'win-x64',
     [string]$ModelPath = '',
     [string]$OutputDirectory = '',
+    [string]$Label = '',
     [switch]$SkipPublish
 )
 
@@ -76,7 +82,12 @@ $setupPublish = Join-Path $root 'artifacts\publish\setup'
 $stage = Join-Path $root 'artifacts\installer-stage'
 $payloadZip = Join-Path $root 'artifacts\installer-payload.zip'
 $dist = if ($OutputDirectory) { $OutputDirectory } else { Join-Path $root 'dist' }
-$installerPath = Join-Path $dist "LumenPlayer-$version-Setup.exe"
+$installerName = if ($Label) { "LumenPlayer-$version-$Label-Setup.exe" } else { "LumenPlayer-$version-Setup.exe" }
+if ($Label -and $Label -notmatch '^[A-Za-z0-9._-]+$') {
+    throw "Etykieta instalatora może zawierać tylko litery, cyfry, kropkę, podkreślenie i myślnik: $Label"
+}
+
+$installerPath = Join-Path $dist $installerName
 $payloadMagic = 'LUMENPAYLOAD001!'
 
 Write-Host "Lumen Player $version — budowanie instalatora ($Runtime, $Configuration)" -ForegroundColor Cyan

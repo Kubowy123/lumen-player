@@ -30,8 +30,9 @@
                                    Foreground="{StaticResource App.Accent}" Margin="0,0,10,0" />
                         <TextBlock Text="Ustawienia" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
-                    <Button Style="{StaticResource CloseButton}" HorizontalAlignment="Right" Click="Close_Click"
-                            Content="&#xE8BB;" FontFamily="{StaticResource App.IconFont}" FontSize="10" />
+                    <Button Style="{StaticResource CloseButton}" HorizontalAlignment="Right" Click="Close_Click" ToolTip="Zamknij">
+                        <TextBlock Text="&#xE8BB;" Style="{StaticResource IconText}" FontSize="10" />
+                    </Button>
                 </Grid>
             </Border>
 

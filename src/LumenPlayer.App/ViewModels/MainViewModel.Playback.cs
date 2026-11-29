@@ -14,6 +14,12 @@ public sealed partial class MainViewModel
 {
     private bool _subscriptionsAttached;
 
+    /// <summary>Materiał doszedł do końca i mpv jest bezczynny (czeka na ponowne wczytanie).</summary>
+    private bool _playbackCompleted;
+
+    /// <summary>Punkt wybrany przewijaniem po zakończeniu materiału — od niego wznowi „Odtwórz”.</summary>
+    private double? _endedSeekPosition;
+
     public async Task InitializeAsync(IntPtr videoHandle)
     {
         if (_initialized)
@@ -398,7 +404,7 @@ public sealed partial class MainViewModel
 
     private void ApplyPositionFromEngine(double value)
     {
-        if (_isSeeking || !HasMedia) return;
+        if (_isSeeking || !HasMedia || _playbackCompleted) return;
         var now = DateTime.UtcNow;
         _position = Math.Max(0, value);
         if ((now - _lastPositionUi).TotalMilliseconds < 70)
@@ -498,6 +504,8 @@ public sealed partial class MainViewModel
 
         if (!Settings.AutoPlayNext && RepeatMode != RepeatMode.One)
         {
+            _playbackCompleted = true;
+            _endedSeekPosition = null;
             SetStatus(PlaybackStatus.Ended, "Zakończono odtwarzanie");
             return;
         }
@@ -551,6 +559,8 @@ public sealed partial class MainViewModel
 
             if (nextIndex is null)
             {
+                _playbackCompleted = true;
+                _endedSeekPosition = null;
                 SetStatus(PlaybackStatus.Ended, "Koniec playlisty");
                 return;
             }
@@ -744,6 +754,8 @@ public sealed partial class MainViewModel
         }
 
         _changingFile = true;
+        _playbackCompleted = false;
+        _endedSeekPosition = null;
         SetBusy(true, "Otwieranie…");
         SetStatus(PlaybackStatus.Opening);
         SaveCurrentPosition();
@@ -894,12 +906,23 @@ public sealed partial class MainViewModel
 
         // Po zakończeniu materiału (koniec playlisty albo wyłączone automatyczne
         // przejście do następnego pliku) mpv jest już bezczynny. „Odtwórz” ma wtedy
-        // wczytać bieżący materiał od początku — bez konieczności klikania „Zatrzymaj”.
-        if (Status == PlaybackStatus.Ended && !string.IsNullOrWhiteSpace(_currentPath))
+        // wczytać bieżący materiał od początku (albo od punktu wybranego przewijaniem)
+        // — bez konieczności klikania „Zatrzymaj”.
+        if ((_playbackCompleted || Status is PlaybackStatus.Ended or PlaybackStatus.Error)
+            && !string.IsNullOrWhiteSpace(_currentPath))
         {
+            var startSeconds = 0.0;
+            if (_endedSeekPosition is { } seekPosition && seekPosition > 0)
+            {
+                startSeconds = Duration > 0
+                    ? Math.Clamp(seekPosition, 0, Math.Max(0, Duration - 0.5))
+                    : seekPosition;
+            }
+
+            _playbackCompleted = false;
             await OpenPathAsync(
                 _currentPath,
-                startSeconds: 0,
+                startSeconds: startSeconds,
                 autoPlay: true,
                 allowResume: false);
             return;
@@ -940,6 +963,8 @@ public sealed partial class MainViewModel
         }
 
         _lastStoppedPath = path;
+        _playbackCompleted = false;
+        _endedSeekPosition = null;
         _currentPath = null;
         _currentIndex = -1;
         _playbackHistory.Reset();
@@ -962,6 +987,17 @@ public sealed partial class MainViewModel
     {
         if (!HasMedia) return;
         var target = Math.Clamp(seconds, 0, Duration > 0 ? Duration : seconds);
+
+        if (_playbackCompleted)
+        {
+            // Po końcu materiału mpv nie ma wczytanego pliku — przewinięcie tylko
+            // zapamiętuje punkt, od którego „Odtwórz” rozpocznie odtwarzanie.
+            Position = target;
+            _lastPositionUi = DateTime.UtcNow;
+            _endedSeekPosition = target;
+            return;
+        }
+
         Position = target;
         _lastPositionUi = DateTime.UtcNow;
         if (_engine is not { IsRunning: true }) return;
