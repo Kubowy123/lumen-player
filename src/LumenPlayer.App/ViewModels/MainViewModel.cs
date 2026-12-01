@@ -1528,24 +1528,24 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         try
         {
-            using var process = Process.GetCurrentProcess();
-            process.Refresh();
+            // Sumujemy aplikację i procesy potomne (mpv, whisper, FFmpeg), żeby pasek
+            // stanu pokazywał jedno, rzeczywiste zużycie całego Lumen Playera.
+            var (cpuTime, workingSet) = ProcessTreeUsage.Sample();
             var now = DateTime.UtcNow;
-            var cpuTime = process.TotalProcessorTime;
             if (_lastCpuSample != DateTime.MinValue)
             {
                 var elapsed = (now - _lastCpuSample).TotalSeconds;
                 if (elapsed > 0.1)
                 {
                     var delta = (cpuTime - _lastCpuTime).TotalSeconds;
-                    var percent = delta / (elapsed * Environment.ProcessorCount) * 100;
+                    var percent = Math.Max(0, delta / (elapsed * Environment.ProcessorCount) * 100);
                     CpuText = $"CPU {percent:0.0}%";
                 }
             }
 
             _lastCpuSample = now;
             _lastCpuTime = cpuTime;
-            MemoryText = $"RAM {process.WorkingSet64 / 1024.0 / 1024.0:0} MB";
+            MemoryText = $"RAM {workingSet / 1024.0 / 1024.0:0} MB";
         }
         catch
         {

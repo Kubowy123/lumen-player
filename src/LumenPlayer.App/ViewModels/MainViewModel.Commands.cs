@@ -42,7 +42,7 @@ public sealed partial class MainViewModel
     public ICommand SpeedResetCommand { get; private set; } = null!;
     public ICommand FrameNextCommand { get; private set; } = null!;
     public ICommand FrameBackCommand { get; private set; } = null!;
-    public ICommand ScreenshotCommand { get; private set; } = null!;
+    public ICommand TakeScreenshotCommand { get; private set; } = null!;
     public ICommand FullscreenCommand { get; private set; } = null!;
     public ICommand MiniPlayerCommand { get; private set; } = null!;
     public ICommand AlwaysOnTopCommand { get; private set; } = null!;
@@ -106,7 +106,7 @@ public sealed partial class MainViewModel
         SpeedResetCommand = new AsyncRelayCommand(() => SetSpeedAsync(1.0));
         FrameNextCommand = new AsyncRelayCommand(() => FrameStepAsync(forward: true));
         FrameBackCommand = new AsyncRelayCommand(() => FrameStepAsync(forward: false));
-        ScreenshotCommand = new AsyncRelayCommand(TakeScreenshotAsync);
+        TakeScreenshotCommand = new AsyncRelayCommand(TakeScreenshotAsync);
         FullscreenCommand = new RelayCommand(ToggleFullscreen);
         MiniPlayerCommand = new RelayCommand(ToggleMiniPlayer);
         AlwaysOnTopCommand = new RelayCommand(ToggleAlwaysOnTop);

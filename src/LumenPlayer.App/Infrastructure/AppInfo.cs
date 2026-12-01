@@ -7,7 +7,7 @@ public static class AppInfo
 {
     public const string Name = "Lumen Player";
     public const string Tagline = "Zaawansowany odtwarzacz multimedialny";
-    public const string Version = "26.1.4";
+    public const string Version = "26.1.5";
 
     public static string VersionDisplay
     {
