@@ -130,13 +130,13 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private PlaylistLibraryEntry? _selectedLibraryPlaylist;
     private bool _suppressLibrarySelection;
 
-    public MainViewModel(AppServices services, string? startupFile = null)
+    public MainViewModel(AppServices services, IEnumerable<string>? startupFiles = null)
     {
         _services = services;
         _logger = services.Logger;
         _dispatcher = Dispatcher.CurrentDispatcher;
         _shuffleQueue = new ShuffleQueue(_random);
-        StartupFile = startupFile;
+        StartupFiles = (startupFiles ?? []).Where(path => File.Exists(path) || Directory.Exists(path)).ToList();
         var settings = services.Settings;
 
         _volume = Math.Clamp(settings.Volume, 0, 130);
@@ -208,7 +208,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         InitializeTranscription();
     }
 
-    public string? StartupFile { get; }
+    public IReadOnlyList<string> StartupFiles { get; }
     public AppSettings Settings => _services.Settings;
     public AppPaths Paths => _services.Paths;
     public IAppLogger Logger => _logger;

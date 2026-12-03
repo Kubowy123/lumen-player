@@ -52,6 +52,17 @@ public sealed class SubtitleOptionViewModel
             track.IsExternal ? "zewnętrzne" : "wbudowane"
         }.Where(part => !string.IsNullOrWhiteSpace(part))));
 
+    /// <summary>Ścieżka napisów generowanych na żywo przez Live Transcription.</summary>
+    public static SubtitleOptionViewModel FromLiveTrack(MediaTrackInfo track) => new(
+        SubtitleOptionKind.ExternalTrack,
+        track.Id,
+        "Live Transcription",
+        string.Join(" · ", new[]
+        {
+            "transkrypcja na żywo",
+            track.Codec
+        }.Where(part => !string.IsNullOrWhiteSpace(part))));
+
     public static SubtitleOptionViewModel FromCandidate(ExternalSubtitleCandidate candidate) => new(
         SubtitleOptionKind.ExternalFile,
         0,

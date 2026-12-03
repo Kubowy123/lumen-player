@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
     <ProjectReference Include="..\LumenPlayer.Core\LumenPlayer.Core.csproj" />
@@ -16,8 +16,8 @@
     <RootNamespace>LumenPlayer.App</RootNamespace>
     <ApplicationIcon>Assets\lumen.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <Version>26.1.5</Version>
-    <FileVersion>26.1.5.0</FileVersion>
+    <Version>26.1.6</Version>
+    <FileVersion>26.1.6.0</FileVersion>
     <Authors>Lumen Player</Authors>
     <Product>Lumen Player</Product>
     <Description>Zaawansowany odtwarzacz multimedialny dla Windows (mpv + WPF).</Description>

@@ -10,7 +10,7 @@ namespace LumenPlayer.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
-    private readonly Dictionary<string, KeyGesture> _shortcuts = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, ShortcutGesture> _shortcuts = new(StringComparer.Ordinal);
 
     // ---------------- Komendy ----------------
 
@@ -257,9 +257,9 @@ public sealed partial class MainViewModel
         _shortcuts.Clear();
         foreach (var (id, gesture) in Settings.Shortcuts)
         {
-            if (ShortcutFormatter.TryParse(gesture, out var parsed) && parsed is not null)
+            if (ShortcutFormatter.TryParse(gesture, out var parsed) && parsed is { } value)
             {
-                _shortcuts[id] = parsed;
+                _shortcuts[id] = value;
             }
         }
     }
@@ -279,7 +279,7 @@ public sealed partial class MainViewModel
             return true;
         }
 
-        var normalized = modifiers & (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt | ModifierKeys.Windows);
+        var normalized = modifiers & ShortcutGesture.ModifierMask;
         string? action = null;
         foreach (var (id, gesture) in _shortcuts)
         {

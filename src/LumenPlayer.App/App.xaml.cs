@@ -44,10 +44,11 @@ public partial class App : Application
             return;
         }
 
-        var startupFile = e.Args.FirstOrDefault(argument =>
-            !argument.StartsWith('-') && File.Exists(argument));
+        var startupFiles = e.Args
+            .Where(argument => !argument.StartsWith('-') && (File.Exists(argument) || Directory.Exists(argument)))
+            .ToList();
 
-        var viewModel = new MainViewModel(_services, startupFile);
+        var viewModel = new MainViewModel(_services, startupFiles);
         var window = new MainWindow(viewModel, _services);
         MainWindow = window;
         window.Show();

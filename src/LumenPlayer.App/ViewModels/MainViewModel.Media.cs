@@ -612,7 +612,13 @@ public sealed partial class MainViewModel
             var sid = MpvJson.ToInt(await _engine.GetPropertyAsync(MpvProperties.Sid));
             var previous = SelectedSubtitleOption;
             var options = new List<SubtitleOptionViewModel> { SubtitleOptionViewModel.None() };
-            options.AddRange(subtitleTracks.Select(SubtitleOptionViewModel.FromTrack));
+            var liveFileName = _liveSubtitlePath is null ? null : Path.GetFileName(_liveSubtitlePath);
+            options.AddRange(subtitleTracks.Select(t =>
+                (_liveSubtitleTrackId is { } liveId && t.Id == liveId) ||
+                (t.IsExternal && liveFileName is not null &&
+                 string.Equals(t.Title, liveFileName, StringComparison.OrdinalIgnoreCase))
+                    ? SubtitleOptionViewModel.FromLiveTrack(t)
+                    : SubtitleOptionViewModel.FromTrack(t)));
 
             var candidates = SubtitleFinder.FindExternalCandidates(_currentPath);
             ExternalSubtitleCandidates.Clear();
@@ -637,8 +643,15 @@ public sealed partial class MainViewModel
             var keepId = keepSelection && previous is { Kind: not SubtitleOptionKind.ExternalFile }
                 ? previous.TrackId
                 : sid ?? 0;
-            var selected = options.FirstOrDefault(o => o.Kind != SubtitleOptionKind.ExternalFile && o.TrackId == keepId)
-                           ?? options[0];
+            var selected = options.FirstOrDefault(o => o.Kind != SubtitleOptionKind.ExternalFile && o.TrackId == keepId);
+            if (selected is null && keepSelection && previous is not null)
+            {
+                // mpv potrafi chwilowo nie zwrócić "sid" (np. podczas sub-reload),
+                // więc wtedy utrzymujemy poprzedni wybór zamiast przełączać na "Brak napisów".
+                selected = options.FirstOrDefault(o => o.Kind == previous.Kind && o.TrackId == previous.TrackId);
+            }
+
+            selected ??= options[0];
             _suppressSubtitleSelection = true;
             SelectedSubtitleOption = selected;
             OnPropertyChanged(nameof(SelectedSubtitleOption));

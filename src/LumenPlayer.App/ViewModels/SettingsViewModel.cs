@@ -173,22 +173,23 @@ public sealed class SettingsViewModel : ObservableObject
         foreach (var shortcut in Shortcuts)
         {
             shortcut.Error = null;
-            if (!Infrastructure.ShortcutFormatter.TryParse(shortcut.Gesture, out _))
+            if (!Infrastructure.ShortcutFormatter.TryParse(shortcut.Gesture, out var parsed) || parsed is not { } gesture)
             {
                 shortcut.Error = "Nieprawidłowy skrót";
                 error = $"Skrót „{shortcut.DisplayName}” jest nieprawidłowy.";
                 return false;
             }
 
-            if (used.TryGetValue(shortcut.Gesture, out var conflict))
+            var canonical = Infrastructure.ShortcutFormatter.ToStorage(gesture.Key, gesture.Modifiers);
+            if (used.TryGetValue(canonical, out var conflict))
             {
                 shortcut.Error = $"Konflikt z „{conflict.DisplayName}”";
                 conflict.Error = $"Konflikt z „{shortcut.DisplayName}”";
-                error = $"Skrót {Infrastructure.ShortcutFormatter.Format(shortcut.Gesture)} jest przypisany do kilku akcji.";
+                error = $"Skrót {Infrastructure.ShortcutFormatter.Format(gesture)} jest przypisany do kilku akcji.";
                 return false;
             }
 
-            used[shortcut.Gesture] = shortcut;
+            used[canonical] = shortcut;
         }
 
         return true;

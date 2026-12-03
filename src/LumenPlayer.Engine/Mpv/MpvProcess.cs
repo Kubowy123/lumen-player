@@ -127,6 +127,9 @@ public sealed class MpvProcess : IDisposable
         yield return "--sub-color=#FFFFFFFF";
         yield return "--sub-border-size=2.5";
         yield return "--sub-shadow-offset=0";
+        // W trybie --wid (osadzenie w oknie WPF) napisy rysowane jako OSD
+        // nie trafiają do okna potomnego mpv. Wtapianie w klatkę wideo to naprawia.
+        yield return "--blend-subtitles=yes";
         yield return "--ytdl=no";
         yield return "--save-position-on-quit=no";
         yield return "--hr-seek=yes";

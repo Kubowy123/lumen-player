@@ -7,7 +7,7 @@ public static class AppInfo
 {
     public const string Name = "Lumen Player";
     public const string Tagline = "Zaawansowany odtwarzacz multimedialny";
-    public const string Version = "26.1.5";
+    public const string Version = "26.1.6";
 
     public static string VersionDisplay
     {
@@ -19,8 +19,20 @@ public static class AppInfo
     }
 }
 
+/// <summary>
+/// Własny opis skrótu klawiszowego. WPF-owy <see cref="KeyGesture"/> odrzuca
+/// litery i cyfry bez modyfikatora, przez co skróty takie jak „M” nie działały.
+/// </summary>
+public readonly record struct ShortcutGesture(Key Key, ModifierKeys Modifiers)
+{
+    public const ModifierKeys ModifierMask =
+        ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt | ModifierKeys.Windows;
+}
+
 public static class ShortcutFormatter
 {
+    private static readonly KeyConverter KeyConverter = new();
+
     private static readonly Dictionary<Key, string> FriendlyKeys = new()
     {
         [Key.Space] = "Spacja",
@@ -64,18 +76,12 @@ public static class ShortcutFormatter
             return "—";
         }
 
-        try
-        {
-            var parsed = (KeyGesture?)new KeyGestureConverter().ConvertFromInvariantString(gesture);
-            return parsed is null ? gesture : Format(parsed);
-        }
-        catch
-        {
-            return gesture!;
-        }
+        return TryParse(gesture, out var parsed) && parsed is { } value
+            ? Format(value)
+            : gesture!;
     }
 
-    public static string Format(KeyGesture gesture)
+    public static string Format(ShortcutGesture gesture)
     {
         var parts = new List<string>(5);
         if (gesture.Modifiers.HasFlag(ModifierKeys.Control)) parts.Add("Ctrl");
@@ -86,7 +92,7 @@ public static class ShortcutFormatter
         return string.Join(" + ", parts);
     }
 
-    public static bool TryParse(string? gesture, out KeyGesture? result)
+    public static bool TryParse(string? gesture, out ShortcutGesture? result)
     {
         result = null;
         if (string.IsNullOrWhiteSpace(gesture))
@@ -94,25 +100,60 @@ public static class ShortcutFormatter
             return false;
         }
 
+        var tokens = gesture.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (tokens.Length == 0)
+        {
+            return false;
+        }
+
+        var modifiers = ModifierKeys.None;
+        for (var i = 0; i < tokens.Length - 1; i++)
+        {
+            switch (tokens[i].ToLowerInvariant())
+            {
+                case "ctrl":
+                case "control":
+                    modifiers |= ModifierKeys.Control;
+                    break;
+                case "shift":
+                    modifiers |= ModifierKeys.Shift;
+                    break;
+                case "alt":
+                    modifiers |= ModifierKeys.Alt;
+                    break;
+                case "win":
+                case "windows":
+                    modifiers |= ModifierKeys.Windows;
+                    break;
+                default:
+                    return false;
+            }
+        }
+
+        Key key;
         try
         {
-            result = (KeyGesture?)new KeyGestureConverter().ConvertFromInvariantString(gesture);
-            return result is not null;
+            key = KeyConverter.ConvertFromInvariantString(tokens[^1]) is Key parsed ? parsed : Key.None;
         }
         catch
         {
             return false;
         }
-    }
 
-    public static bool Matches(string? gesture, Key key, ModifierKeys modifiers)
-    {
-        if (!TryParse(gesture, out var parsed) || parsed is null)
+        if (!IsValid(key))
         {
             return false;
         }
 
-        return parsed.Key == key && parsed.Modifiers == modifiers;
+        result = new ShortcutGesture(key, modifiers & ShortcutGesture.ModifierMask);
+        return true;
+    }
+
+    public static bool Matches(string? gesture, Key key, ModifierKeys modifiers)
+    {
+        return TryParse(gesture, out var parsed) && parsed is { } value
+            && value.Key == key
+            && value.Modifiers == (modifiers & ShortcutGesture.ModifierMask);
     }
 
     public static bool IsValid(Key key) =>

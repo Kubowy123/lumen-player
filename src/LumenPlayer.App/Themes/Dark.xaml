@@ -548,6 +548,7 @@
     <Style x:Key="LumenSlider" TargetType="Slider">
         <Setter Property="Height" Value="24" />
         <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsMoveToPointEnabled" Value="True" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">

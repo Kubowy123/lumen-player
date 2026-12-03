@@ -727,11 +727,16 @@ public sealed partial class MainViewModel
         try
         {
             // Ten sam materiał mógł już mieć dodaną ścieżkę (np. restart po zmianie ustawień).
+            // mpv dla plików dodanych przez sub-add ustawia tytuł na nazwę pliku,
+            // więc dopasowujemy także po nazwie pliku Live Transcription.
+            var liveFileName = _liveSubtitlePath is null ? null : Path.GetFileName(_liveSubtitlePath);
             var tracks = await _engine.GetTracksAsync();
             var existing = tracks.FirstOrDefault(t =>
                 t.Kind == TrackKind.Subtitle &&
                 t.IsExternal &&
-                string.Equals(t.Title, "Live Transcription", StringComparison.OrdinalIgnoreCase));
+                (string.Equals(t.Title, "Live Transcription", StringComparison.OrdinalIgnoreCase) ||
+                 (liveFileName is not null &&
+                  string.Equals(t.Title, liveFileName, StringComparison.OrdinalIgnoreCase))));
             if (existing is not null)
             {
                 _liveSubtitleTrackId = existing.Id;
@@ -742,11 +747,14 @@ public sealed partial class MainViewModel
             }
 
             _liveSubtitlePreviousSid = MpvJson.ToInt(await _engine.GetPropertyAsync(MpvProperties.Sid));
-            _liveSubtitleTrackId = await _engine.AddSubtitleAsync(
+            await _engine.AddSubtitleAsync(
                 _liveSubtitlePath,
                 select: true,
                 title: "Live Transcription",
                 language: SelectedTranscriptionLanguage.IsAutomatic ? null : SelectedTranscriptionLanguage.Code);
+            // mpv nie zwraca id z sub-add, więc odczytujemy aktualnie wybraną ścieżkę.
+            _liveSubtitleTrackId = MpvJson.ToInt(await _engine.GetPropertyAsync(MpvProperties.Sid));
+            _logger.Info($"Live Transcription: id ścieżki napisów mpv = {(_liveSubtitleTrackId?.ToString() ?? "null")}.");
             _liveSubtitleAdded = true;
             await RefreshSubtitleOptionsAsync(keepSelection: false);
         }

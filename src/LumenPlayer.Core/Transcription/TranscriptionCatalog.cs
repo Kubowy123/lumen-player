@@ -84,6 +84,8 @@ public sealed class TranscriptionModelInfo
 
     public string Display => $"{Name} · {SizeText}" + (IsInstalled ? string.Empty : " · nie pobrano");
 
+    public override string ToString() => Display;
+
     public string Detail => IsInstalled
         ? Path
         : DownloadUrl is null ? "Model nieznany — wskaż plik .bin w folderze modeli." : $"Do pobrania: {DownloadUrl}";

@@ -50,9 +50,13 @@ public sealed partial class MainViewModel
         _statsTimer.Start();
         UpdatePerformanceStats();
 
-        if (!string.IsNullOrWhiteSpace(StartupFile) && File.Exists(StartupFile))
+        if (StartupFiles.Count == 1 && File.Exists(StartupFiles[0]))
         {
-            await OpenPathAsync(StartupFile);
+            await OpenPathAsync(StartupFiles[0]);
+        }
+        else if (StartupFiles.Count > 0)
+        {
+            await AddPathsAsync(StartupFiles, playFirst: true, replace: false);
         }
     }
 
