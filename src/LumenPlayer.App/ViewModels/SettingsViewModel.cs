@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Windows.Media;
+using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Helpers;
 using LumenPlayer.Core.Models;
 
@@ -89,6 +91,20 @@ public sealed class PriorityOption
     public override string ToString() => Display;
 }
 
+public sealed class AccentPreset
+{
+    public AccentPreset(string name, string hex)
+    {
+        Name = name;
+        Hex = ThemeService.NormalizeAccent(hex);
+        Brush = ThemeService.CreateBrush(ThemeService.ParseColor(Hex, Colors.Orange));
+    }
+
+    public string Name { get; }
+    public string Hex { get; }
+    public SolidColorBrush Brush { get; }
+}
+
 public sealed class SettingsViewModel : ObservableObject
 {
     public SettingsViewModel(AppSettings source)
@@ -110,6 +126,13 @@ public sealed class SettingsViewModel : ObservableObject
         SubtitleColor = source.SubtitleColor;
         SubtitlesVisible = source.SubtitlesVisible;
         SelectedHardware = HardwareOption.All.FirstOrDefault(o => o.Mode == source.HardwareDecoding) ?? HardwareOption.All[0];
+
+        _selectedTheme = ThemeCatalog.Resolve(source.AppearanceTheme);
+        _accentColor = ThemeService.NormalizeAccent(source.AccentColor);
+        _accentSoftPercent = Math.Clamp(source.AccentSoftPercent, 5, 60);
+        _uiCornerRadius = Math.Clamp(source.UiCornerRadius, 0, 18);
+        ShowAbMarkers = source.ShowAbMarkers;
+        HighlightAbLoopRegion = source.HighlightAbLoopRegion;
 
         TranscriptionModelDirectory = source.TranscriptionModelDirectory;
         TranscriptionThreads = source.TranscriptionThreads;
@@ -142,6 +165,67 @@ public sealed class SettingsViewModel : ObservableObject
     public bool SubtitlesVisible { get; set; }
     public HardwareOption SelectedHardware { get; set; }
 
+    // ---------------- Wygląd ----------------
+    private ThemeOption _selectedTheme;
+    public ThemeOption SelectedTheme
+    {
+        get => _selectedTheme;
+        set => SetProperty(ref _selectedTheme, value);
+    }
+
+    private string _accentColor;
+    public string AccentColor
+    {
+        get => _accentColor;
+        set
+        {
+            if (SetProperty(ref _accentColor, value))
+            {
+                OnPropertyChanged(nameof(AccentBrush));
+                OnPropertyChanged(nameof(AccentValidationText));
+            }
+        }
+    }
+
+    public SolidColorBrush AccentBrush =>
+        ThemeService.CreateBrush(ThemeService.ParseColor(AccentColor, Colors.Orange));
+
+    public string AccentValidationText => ThemeService.TryParseHex(AccentColor, out _)
+        ? "Format: #RRGGBB lub #AARRGGBB."
+        : "Nieprawidłowy kolor — użyj np. #FFB454.";
+
+    private int _accentSoftPercent;
+    public int AccentSoftPercent
+    {
+        get => _accentSoftPercent;
+        set => SetProperty(ref _accentSoftPercent, Math.Clamp(value, 5, 60));
+    }
+
+    private double _uiCornerRadius;
+    public double UiCornerRadius
+    {
+        get => _uiCornerRadius;
+        set => SetProperty(ref _uiCornerRadius, Math.Clamp(value, 0, 18));
+    }
+
+    public bool ShowAbMarkers { get; set; }
+    public bool HighlightAbLoopRegion { get; set; }
+
+    public IReadOnlyList<ThemeOption> ThemeOptions => ThemeCatalog.All;
+
+    public IReadOnlyList<AccentPreset> AccentPresets { get; } =
+    [
+        new("Bursztyn", "#FFB454"),
+        new("Pomarańcz", "#FF8A4C"),
+        new("Czerwień", "#FF6675"),
+        new("Róż", "#FF6FAE"),
+        new("Fiolet", "#B48CFF"),
+        new("Błękit", "#5AA9FF"),
+        new("Turkus", "#4FD8E8"),
+        new("Zieleń", "#63D6A6"),
+        new("Limonka", "#C6E85B")
+    ];
+
     public string TranscriptionModelDirectory { get; set; }
     public int TranscriptionThreads { get; set; }
     public PriorityOption SelectedTranscriptionPriority { get; set; }
@@ -169,6 +253,18 @@ public sealed class SettingsViewModel : ObservableObject
     public bool Validate(out string? error)
     {
         error = null;
+        if (!ThemeService.TryParseHex(AccentColor, out _))
+        {
+            error = "Kolor akcentu jest nieprawidłowy. Użyj formatu #RRGGBB lub #AARRGGBB.";
+            return false;
+        }
+
+        if (SelectedTheme is null)
+        {
+            error = "Wybierz motyw kolorystyczny.";
+            return false;
+        }
+
         var used = new Dictionary<string, ShortcutEditorViewModel>(StringComparer.OrdinalIgnoreCase);
         foreach (var shortcut in Shortcuts)
         {
@@ -212,6 +308,12 @@ public sealed class SettingsViewModel : ObservableObject
         target.SubtitleColor = SubtitleColor;
         target.SubtitlesVisible = SubtitlesVisible;
         target.HardwareDecoding = SelectedHardware.Mode;
+        target.AppearanceTheme = (SelectedTheme ?? ThemeCatalog.All[0]).Key;
+        target.AccentColor = ThemeService.NormalizeAccent(AccentColor);
+        target.AccentSoftPercent = Math.Clamp(AccentSoftPercent, 5, 60);
+        target.UiCornerRadius = Math.Clamp(UiCornerRadius, 0, 18);
+        target.ShowAbMarkers = ShowAbMarkers;
+        target.HighlightAbLoopRegion = HighlightAbLoopRegion;
         target.TranscriptionModelDirectory = TranscriptionModelDirectory ?? string.Empty;
         target.TranscriptionThreads = Math.Clamp(TranscriptionThreads, 0, 16);
         target.TranscriptionPriority = SelectedTranscriptionPriority.Value;

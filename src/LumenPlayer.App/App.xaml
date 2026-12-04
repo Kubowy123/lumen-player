@@ -1,4 +1,4 @@
-﻿<Application x:Class="LumenPlayer.App.App"
+<Application x:Class="LumenPlayer.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:infra="clr-namespace:LumenPlayer.App.Infrastructure">
@@ -16,10 +16,12 @@
             <infra:FilePathToThumbnailConverter x:Key="FilePathToThumbnail" />
             <infra:HexColorToBrushConverter x:Key="HexColorToBrush" />
             <infra:EqualityToVisibilityConverter x:Key="EqualityToVisibility" />
+            <infra:ScaledFontSizeConverter x:Key="ScaledFontSize" />
+            <infra:SubtitleBottomMarginConverter x:Key="SubtitleBottomMargin" />
 
             <Style x:Key="LumenWindow" TargetType="Window">
-                <Setter Property="Background" Value="{StaticResource App.Background}" />
-                <Setter Property="Foreground" Value="{StaticResource App.Text}" />
+                <Setter Property="Background" Value="{DynamicResource App.Background}" />
+                <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
                 <Setter Property="FontFamily" Value="Segoe UI" />
                 <Setter Property="FontSize" Value="13" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />

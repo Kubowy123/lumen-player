@@ -36,7 +36,8 @@ public sealed class MpvEngine : IAsyncDisposable
         MpvProperties.VideoBitrate, MpvProperties.AudioBitrate, MpvProperties.Metadata,
         MpvProperties.ChapterList, MpvProperties.AbLoopA, MpvProperties.AbLoopB, MpvProperties.VideoZoom,
         MpvProperties.VideoPanX, MpvProperties.VideoPanY, MpvProperties.SubDelay, MpvProperties.AudioDelay,
-        MpvProperties.SubVisibility, MpvProperties.SubFontSize, MpvProperties.SubColor, MpvProperties.SubPosition,
+        MpvProperties.SubVisibility, MpvProperties.SubText,
+        MpvProperties.SubFontSize, MpvProperties.SubColor, MpvProperties.SubPosition,
         MpvProperties.Brightness, MpvProperties.Contrast, MpvProperties.Saturation, MpvProperties.Gamma,
         MpvProperties.Sharpness, MpvProperties.AudioPitchCorrection, MpvProperties.VideoAspectOverride,
         MpvProperties.Deinterlace, MpvProperties.LavfiComplex

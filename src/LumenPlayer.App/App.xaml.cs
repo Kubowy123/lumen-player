@@ -44,6 +44,8 @@ public partial class App : Application
             return;
         }
 
+        ThemeService.Apply(_services.Settings);
+
         var startupFiles = e.Args
             .Where(argument => !argument.StartsWith('-') && (File.Exists(argument) || Directory.Exists(argument)))
             .ToList();

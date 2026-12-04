@@ -1,5 +1,7 @@
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Input;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.App.ViewModels;
@@ -12,6 +14,8 @@ public partial class SettingsWindow : Window
 {
     private readonly SettingsViewModel _model;
     private readonly AppServices _services;
+    private readonly AppSettings _originalAppearance;
+    private bool _appearanceReady;
 
     public SettingsWindow(SettingsViewModel model, AppServices services)
     {
@@ -19,6 +23,13 @@ public partial class SettingsWindow : Window
         _services = services;
         InitializeComponent();
         DataContext = _model;
+        _originalAppearance = new AppSettings
+        {
+            AppearanceTheme = services.Settings.AppearanceTheme,
+            AccentColor = services.Settings.AccentColor,
+            AccentSoftPercent = services.Settings.AccentSoftPercent,
+            UiCornerRadius = services.Settings.UiCornerRadius
+        };
         VersionText.Text = $"{AppInfo.Name} {AppInfo.VersionDisplay}";
         EnginePathText.Text = _services.MpvPath ?? "Nie znaleziono mpv.exe";
         MpvStateText.Text = _services.MpvPath is null
@@ -33,7 +44,65 @@ public partial class SettingsWindow : Window
                                       ?? HardwareOption.All[0];
             HardwareCombo.SelectedItem = _model.SelectedHardware;
             UpdateHardwareDescription();
+            _appearanceReady = true;
         };
+    }
+
+    // ---------------------------------------------------------------
+    // Wygląd — podgląd na żywo
+    // ---------------------------------------------------------------
+
+    private void PreviewAppearance(string? accentOverride = null)
+    {
+        if (!_appearanceReady) return;
+        var theme = _model.SelectedTheme ?? ThemeCatalog.All[0];
+        ThemeService.Apply(theme, accentOverride ?? _model.AccentColor, _model.AccentSoftPercent, _model.UiCornerRadius);
+    }
+
+    private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        PreviewAppearance();
+    }
+
+    private void AccentBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        if (!_appearanceReady) return;
+        if (ThemeService.TryParseHex(AccentBox.Text, out _))
+        {
+            PreviewAppearance(AccentBox.Text);
+        }
+    }
+
+    private void AccentIntensitySlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        PreviewAppearance();
+    }
+
+    private void CornerSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        PreviewAppearance();
+    }
+
+    private void AccentPreset_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { Tag: string hex }) return;
+        _model.AccentColor = hex;
+        AccentBox.Text = hex;
+        PreviewAppearance(hex);
+    }
+
+    private void RevertAppearance()
+    {
+        ThemeService.Apply(_originalAppearance);
+    }
+
+    protected override void OnClosing(CancelEventArgs e)
+    {
+        base.OnClosing(e);
+        if (DialogResult != true)
+        {
+            RevertAppearance();
+        }
     }
 
     private void UpdateHardwareDescription()
@@ -155,6 +224,7 @@ public partial class SettingsWindow : Window
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
     {
+        RevertAppearance();
         DialogResult = false;
     }
 
@@ -182,11 +252,14 @@ public partial class SettingsWindow : Window
             }
         }
 
+        ThemeService.Apply(_model.SelectedTheme ?? ThemeCatalog.All[0], _model.AccentColor,
+            _model.AccentSoftPercent, _model.UiCornerRadius);
         DialogResult = true;
     }
 
     private void Close_Click(object sender, RoutedEventArgs e)
     {
+        RevertAppearance();
         DialogResult = false;
     }
 }

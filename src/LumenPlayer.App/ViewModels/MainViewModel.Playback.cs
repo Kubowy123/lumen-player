@@ -269,6 +269,12 @@ public sealed partial class MainViewModel
                 }
                 break;
             }
+            case MpvProperties.SubText:
+            {
+                var value = MpvJson.ToStringValue(e.Data) ?? string.Empty;
+                Ui(() => SubtitleOverlayText = value);
+                break;
+            }
             case MpvProperties.SubDelay:
             {
                 var value = MpvJson.ToDouble(e.Data);
@@ -785,6 +791,7 @@ public sealed partial class MainViewModel
             Duration = 0;
             Position = 0;
             _autoSubtitlesPath = null;
+            SubtitleOverlayText = string.Empty;
             await _engine.LoadFileAsync(path, resumePosition, autoPlay);
 
             _currentPath = path;
@@ -978,6 +985,7 @@ public sealed partial class MainViewModel
         MediaInfo = null;
         Duration = 0;
         Position = 0;
+        SubtitleOverlayText = string.Empty;
         AudioTracks.Clear();
         SubtitleOptions.Clear();
         ExternalSubtitleCandidates.Clear();
@@ -1377,6 +1385,8 @@ public sealed partial class MainViewModel
         _subtitleDelaySeconds = Settings.SubtitleDelayMs / 1000.0;
         _subtitleColor = NormalizeColor(Settings.SubtitleColor) ?? "#FFFFFFFF";
         _subtitlesVisible = Settings.SubtitlesVisible;
+        ShowAbMarkers = Settings.ShowAbMarkers;
+        HighlightAbLoopRegion = Settings.HighlightAbLoopRegion;
         OnPropertyChanged(nameof(SubtitleFontSize));
         OnPropertyChanged(nameof(SubtitleFontSizeText));
         OnPropertyChanged(nameof(SubtitlePosition));

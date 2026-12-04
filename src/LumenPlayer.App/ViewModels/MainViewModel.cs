@@ -69,6 +69,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _suppressEqApply;
     private string _subtitleColor = "#FFFFFFFF";
     private string? _colorError;
+    private string _subtitleOverlayText = string.Empty;
+    private bool _showAbMarkers = true;
+    private bool _highlightAbLoopRegion = true;
 
     private bool _hasMedia;
     private bool _hasVideo;
@@ -162,6 +165,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _eqPreamp = settings.EqPreampDb;
         _isShuffle = settings.Shuffle;
         _repeatMode = settings.RepeatMode;
+        _showAbMarkers = settings.ShowAbMarkers;
+        _highlightAbLoopRegion = settings.HighlightAbLoopRegion;
 
         _eqTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(90) };
         _eqTimer.Tick += OnEqTimerTick;
@@ -270,6 +275,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsVideoSurfaceVisible));
         OnPropertyChanged(nameof(ShowWelcome));
         OnPropertyChanged(nameof(ShowAudioPlaceholder));
+        OnPropertyChanged(nameof(ShowSubtitleOverlay));
         OnPropertyChanged(nameof(WindowTitle));
     }
 
@@ -719,6 +725,34 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public bool ShowAbMarkers
+    {
+        get => _showAbMarkers;
+        private set => SetProperty(ref _showAbMarkers, value);
+    }
+
+    public bool HighlightAbLoopRegion
+    {
+        get => _highlightAbLoopRegion;
+        private set => SetProperty(ref _highlightAbLoopRegion, value);
+    }
+
+    /// <summary>Bieżąca linia napisów odczytana z mpv — używana nad okładką pliku audio.</summary>
+    public string SubtitleOverlayText
+    {
+        get => _subtitleOverlayText;
+        private set
+        {
+            if (SetProperty(ref _subtitleOverlayText, value))
+            {
+                OnPropertyChanged(nameof(ShowSubtitleOverlay));
+            }
+        }
+    }
+
+    public bool ShowSubtitleOverlay =>
+        _hasMedia && !_hasVideo && _subtitlesVisible && !string.IsNullOrWhiteSpace(_subtitleOverlayText);
+
     public double AudioDelaySeconds
     {
         get => _audioDelaySeconds;
@@ -755,6 +789,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                     Observe(_engine.SetSubtitleVisibilityAsync(value));
                 }
 
+                OnPropertyChanged(nameof(ShowSubtitleOverlay));
                 _services.Settings.SubtitlesVisible = value;
                 ScheduleSave();
             }

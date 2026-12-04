@@ -43,6 +43,14 @@ public sealed class AppSettings
     public int SubtitleDelayMs { get; set; }
     public bool SubtitlesVisible { get; set; } = true;
 
+    // Wygląd
+    public string AppearanceTheme { get; set; } = "default";
+    public string AccentColor { get; set; } = "#FFB454";
+    public int AccentSoftPercent { get; set; } = 18;
+    public double UiCornerRadius { get; set; } = 8;
+    public bool ShowAbMarkers { get; set; } = true;
+    public bool HighlightAbLoopRegion { get; set; } = true;
+
     // Live Transcription (whisper.cpp + ffmpeg)
     public bool LiveTranscriptionEnabled { get; set; }
     public string TranscriptionModel { get; set; } = "ggml-base.bin";

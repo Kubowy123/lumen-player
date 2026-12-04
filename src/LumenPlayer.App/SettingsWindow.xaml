@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Ustawienia — Lumen Player"
         Style="{StaticResource LumenWindow}"
-        Width="820" Height="760"
-        MinWidth="700" MinHeight="560"
+        Width="860" Height="780"
+        MinWidth="740" MinHeight="580"
         WindowStyle="None"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterOwner"
@@ -14,7 +14,7 @@
         <WindowChrome CaptionHeight="0" ResizeBorderThickness="6" CornerRadius="0" GlassFrameThickness="0" />
     </WindowChrome.WindowChrome>
 
-    <Border Background="{StaticResource App.Background}" BorderBrush="{StaticResource App.Border}" BorderThickness="1">
+    <Border Background="{DynamicResource App.Background}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
@@ -22,12 +22,12 @@
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Border Background="{StaticResource App.BackgroundElevated}" BorderBrush="{StaticResource App.Border}"
+            <Border Background="{DynamicResource App.BackgroundElevated}" BorderBrush="{DynamicResource App.Border}"
                     BorderThickness="0,0,0,1" MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
                 <Grid Height="52" Margin="18,0,0,0">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="&#xE713;" Style="{StaticResource IconText}" FontSize="16"
-                                   Foreground="{StaticResource App.Accent}" Margin="0,0,10,0" />
+                                   Foreground="{DynamicResource App.Accent}" Margin="0,0,10,0" />
                         <TextBlock Text="Ustawienia" FontSize="16" FontWeight="SemiBold" />
                     </StackPanel>
                     <Button Style="{StaticResource CloseButton}" HorizontalAlignment="Right" Click="Close_Click" ToolTip="Zamknij">
@@ -36,247 +36,519 @@
                 </Grid>
             </Border>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                          Padding="18,16,10,16">
-                <StackPanel>
-                    <!-- Odtwarzanie -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Odtwarzanie i zachowanie" Style="{StaticResource SectionLabel}" />
-                            <CheckBox Content="Wznawiaj odtwarzanie od zapisanej pozycji" IsChecked="{Binding ResumePlayback, Mode=TwoWay}"
-                                      Margin="0,3" />
-                            <CheckBox Content="Automatycznie odtwarzaj następny plik" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}"
-                                      Margin="0,3" />
-                            <CheckBox Content="Pamiętaj ustawienia ścieżek audio dla plików" IsChecked="{Binding RememberAudioTracks, Mode=TwoWay}"
-                                      Margin="0,3" />
-                            <CheckBox Content="Przywracaj playlistę przy starcie" IsChecked="{Binding RestorePlaylistOnStart, Mode=TwoWay}"
-                                      ToolTip="Domyślnie wyłączone: Lumen nie wczytuje playlisty ani ostatniego materiału przy starcie."
-                                      Margin="0,3" />
-                            <CheckBox Content="Automatycznie wczytuj napisy z plików obok wideo" IsChecked="{Binding AutoLoadSubtitles, Mode=TwoWay}"
-                                      Margin="0,3" />
-                            <CheckBox Content="Pokaż panel boczny przy starcie" IsChecked="{Binding ShowSidePanel, Mode=TwoWay}"
-                                      Margin="0,3" />
-                            <CheckBox Content="Okno zawsze na wierzchu" IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"
-                                      Margin="0,3" />
+            <TabControl Grid.Row="1" Style="{StaticResource SideTabControl}" Margin="16,14,14,12">
+                <!-- =========================================================
+                     Odtwarzanie
+                     ========================================================= -->
+                <TabItem AutomationProperties.Name="Odtwarzanie">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                                       Margin="0,0,7,0" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                            <TextBlock Text="Odtwarzanie" FontSize="12.5" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                         </StackPanel>
-                    </Border>
-
-                    <!-- Obraz i wydajność -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
                         <StackPanel>
-                            <TextBlock Text="Dekodowanie wideo" Style="{StaticResource SectionLabel}" />
-                            <ComboBox x:Name="HardwareCombo" Style="{StaticResource LumenComboBox}"
-                                      ItemsSource="{Binding HardwareOptions}"
-                                      SelectedItem="{Binding SelectedHardware, Mode=TwoWay}"
-                                      DisplayMemberPath="Name"
-                                      SelectionChanged="HardwareCombo_SelectionChanged" />
-                            <TextBlock x:Name="HardwareDescription" Text="—" Style="{StaticResource DimText}"
-                                       TextWrapping="Wrap" Margin="2,7,0,0" />
-                            <TextBlock Text="Zmiana dekodera wymaga ponownego uruchomienia silnika; aplikacja zrobi to automatycznie i wznowi odtwarzanie."
-                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,6,0,0" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Napisy -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Napisy" Style="{StaticResource SectionLabel}" />
-                            <CheckBox Content="Domyślnie pokazuj napisy" IsChecked="{Binding SubtitlesVisible, Mode=TwoWay}" Margin="0,3,0,10" />
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="60" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Rozmiar czcionki" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="8" Maximum="160"
-                                        Value="{Binding SubtitleFontSize, Mode=TwoWay}" />
-                                <TextBlock Grid.Column="2" Text="{Binding SubtitleFontSize, StringFormat={}{0:0}}"
-                                           Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
-                            </Grid>
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="60" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Pozycja (0–100)" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="0" Maximum="100"
-                                        Value="{Binding SubtitlePosition, Mode=TwoWay}" />
-                                <TextBlock Grid.Column="2" Text="{Binding SubtitlePosition, StringFormat={}{0:0}}"
-                                           Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
-                            </Grid>
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="60" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Opóźnienie (ms)" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="-30000" Maximum="30000"
-                                        SmallChange="100" LargeChange="1000" Value="{Binding SubtitleDelayMs, Mode=TwoWay}" />
-                                <TextBlock Grid.Column="2" Text="{Binding SubtitleDelayMs}" Style="{StaticResource NumericText}"
-                                           HorizontalAlignment="Right" />
-                            </Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Kolor (#AARRGGBB)" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="1" Style="{StaticResource LumenTextBox}" FontFamily="Consolas"
-                                         Text="{Binding SubtitleColor, UpdateSourceTrigger=LostFocus}" />
-                            </Grid>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Live Transcription -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Live Transcription" Style="{StaticResource SectionLabel}" />
-                            <TextBlock Text="Modele whisper.cpp (pliki ggml-*.bin) są wczytywane z wybranego folderu. Domyślnie: %APPDATA%\LumenPlayer\models."
-                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,2,0,8" />
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Folder modeli" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <TextBox x:Name="ModelsFolderBox" Grid.Column="1" Style="{StaticResource LumenTextBox}"
-                                         Text="{Binding TranscriptionModelDirectory, UpdateSourceTrigger=PropertyChanged}" />
-                                <Button Grid.Column="2" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
-                                        Click="BrowseModelsFolder_Click" Content="Przeglądaj…" />
-                            </Grid>
-                            <Grid Margin="0,0,0,8">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="60" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Wątki CPU" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="0" Maximum="16"
-                                        SmallChange="1" LargeChange="2" Value="{Binding TranscriptionThreads, Mode=TwoWay}" />
-                                <TextBlock Grid.Column="2" Text="{Binding TranscriptionThreads, StringFormat={}{0}}" Style="{StaticResource NumericText}"
-                                           HorizontalAlignment="Right" />
-                            </Grid>
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="130" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Text="Priorytet procesu" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
-                                <ComboBox Grid.Column="1" Style="{StaticResource LumenComboBox}"
-                                          ItemsSource="{Binding PriorityOptions}"
-                                          SelectedItem="{Binding SelectedTranscriptionPriority, Mode=TwoWay}"
-                                          DisplayMemberPath="Display" />
-                            </Grid>
-                            <TextBlock Text="0 wątków oznacza automatyczny dobór. Whisper działa w osobnym procesie, więc błąd transkrypcji nie zatrzymuje odtwarzania."
-                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,6,0,0" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Zrzuty ekranu -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <TextBlock Text="Zrzuty ekranu" Style="{StaticResource SectionLabel}" />
-                            <CheckBox Content="Dołączaj napisy do zrzutów" IsChecked="{Binding ScreenshotWithSubtitles, Mode=TwoWay}"
-                                      Margin="0,3,0,10" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="Auto" />
-                                </Grid.ColumnDefinitions>
-                                <TextBox x:Name="FolderBox" Style="{StaticResource LumenTextBox}"
-                                         Text="{Binding ScreenshotDirectory, UpdateSourceTrigger=LostFocus}" />
-                                <Button Grid.Column="1" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
-                                        Click="BrowseScreenshotFolder_Click" Content="Zmień…" />
-                            </Grid>
-                            <TextBlock x:Name="ScreenshotPathText" Text="—" Style="{StaticResource DimText}"
-                                       TextWrapping="Wrap" Margin="2,6,0,0" />
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Skróty -->
-                    <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                        <StackPanel>
-                            <Grid Margin="0,0,0,6">
-                                <TextBlock Text="Skróty klawiszowe" Style="{StaticResource SectionLabel}" />
-                                <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Right"
-                                        Click="ResetShortcuts_Click" Padding="8,2" Margin="0,-6,0,0">
-                                    <TextBlock Text="Przywróć domyślne" />
-                                </Button>
-                            </Grid>
-                            <TextBlock Text="Kliknij pole skrótu i naciśnij wybraną kombinację klawiszy."
-                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,8" />
-                            <ItemsControl ItemsSource="{Binding Shortcuts}">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="0,2">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="190" />
-                                            </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Text="{Binding DisplayName}" FontSize="12.5" />
-                                                <TextBlock Text="{Binding Category}" Style="{StaticResource DimText}" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1">
-                                                <TextBox Style="{StaticResource LumenTextBox}" Padding="8,5"
-                                                         Text="{Binding Gesture, UpdateSourceTrigger=PropertyChanged}"
-                                                         TextAlignment="Center" FontFamily="Consolas" FontSize="11.5"
-                                                         PreviewKeyDown="ShortcutBox_PreviewKeyDown" />
-                                                <TextBlock Text="{Binding Error}" Foreground="{StaticResource App.Danger}"
-                                                           FontSize="10.5" TextWrapping="Wrap" Margin="2,2,0,0"
-                                                           Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
-                                            </StackPanel>
-                                        </Grid>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
-
-                    <!-- Informacje -->
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <TextBlock Text="O aplikacji" Style="{StaticResource SectionLabel}" />
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
+                            <!-- Odtwarzanie -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <StackPanel>
-                                    <TextBlock Text="Wersja" Style="{StaticResource SectionLabel}" />
-                                    <TextBlock x:Name="VersionText" Text="Lumen Player 26.1.6" Style="{StaticResource ValueText}" />
+                                    <TextBlock Text="Odtwarzanie i zachowanie" Style="{StaticResource SectionLabel}" />
+                                    <CheckBox Content="Wznawiaj odtwarzanie od zapisanej pozycji" IsChecked="{Binding ResumePlayback, Mode=TwoWay}"
+                                              Margin="0,3" />
+                                    <CheckBox Content="Automatycznie odtwarzaj następny plik" IsChecked="{Binding AutoPlayNext, Mode=TwoWay}"
+                                              Margin="0,3" />
+                                    <CheckBox Content="Pamiętaj ustawienia ścieżek audio dla plików" IsChecked="{Binding RememberAudioTracks, Mode=TwoWay}"
+                                              Margin="0,3" />
+                                    <CheckBox Content="Przywracaj playlistę przy starcie" IsChecked="{Binding RestorePlaylistOnStart, Mode=TwoWay}"
+                                              ToolTip="Domyślnie wyłączone: Lumen nie wczytuje playlisty ani ostatniego materiału przy starcie."
+                                              Margin="0,3" />
+                                    <CheckBox Content="Automatycznie wczytuj napisy z plików obok materiału" IsChecked="{Binding AutoLoadSubtitles, Mode=TwoWay}"
+                                              Margin="0,3" />
+                                    <CheckBox Content="Pokaż panel boczny przy starcie" IsChecked="{Binding ShowSidePanel, Mode=TwoWay}"
+                                              Margin="0,3" />
+                                    <CheckBox Content="Okno zawsze na wierzchu" IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"
+                                              Margin="0,3" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock Text="Silnik" Style="{StaticResource SectionLabel}" />
-                                    <TextBlock x:Name="MpvStateText" Text="—" Style="{StaticResource ValueText}" TextWrapping="Wrap" />
-                                </StackPanel>
-                            </Grid>
-                            <TextBlock Text="Plik mpv" Style="{StaticResource SectionLabel}" Margin="0,10,0,0" />
-                            <TextBlock x:Name="EnginePathText" Text="—" Style="{StaticResource DimText}" TextWrapping="Wrap" />
-                            <TextBlock Text="Folder danych" Style="{StaticResource SectionLabel}" Margin="0,10,0,0" />
-                            <TextBlock x:Name="DataPathText" Text="—" Style="{StaticResource DimText}" TextWrapping="Wrap" />
-                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                <Button Style="{StaticResource BaseButton}" Click="OpenDataFolder_Click" Margin="0,0,8,0"
-                                        Content="Otwórz folder danych" />
-                                <Button Style="{StaticResource BaseButton}" Click="OpenLogsFolder_Click"
-                                        Content="Otwórz dzienniki" />
-                            </StackPanel>
-                            <TextBlock Text="Lumen Player korzysta z mpv (GPLv2+) oraz bibliotek .NET. Pełne informacje o licencjach znajdują się w pliku THIRD-PARTY-NOTICES.md."
-                                       Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,12,0,0" />
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
+                            </Border>
 
-            <Border Grid.Row="2" Background="{StaticResource App.BackgroundElevated}" BorderBrush="{StaticResource App.Border}"
+                            <!-- Obraz i wydajność -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Dekodowanie wideo" Style="{StaticResource SectionLabel}" />
+                                    <ComboBox x:Name="HardwareCombo" Style="{StaticResource LumenComboBox}"
+                                              ItemsSource="{Binding HardwareOptions}"
+                                              SelectedItem="{Binding SelectedHardware, Mode=TwoWay}"
+                                              DisplayMemberPath="Name"
+                                              SelectionChanged="HardwareCombo_SelectionChanged" />
+                                    <TextBlock x:Name="HardwareDescription" Text="—" Style="{StaticResource DimText}"
+                                               TextWrapping="Wrap" Margin="2,7,0,0" />
+                                    <TextBlock Text="Zmiana dekodera wymaga ponownego uruchomienia silnika; aplikacja zrobi to automatycznie i wznowi odtwarzanie."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- =========================================================
+                     Wygląd
+                     ========================================================= -->
+                <TabItem AutomationProperties.Name="Wygląd">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE790;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                                       Margin="0,0,7,0" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                            <TextBlock Text="Wygląd" FontSize="12.5" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <!-- Motyw -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Motyw kolorystyczny" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="Paleta tła, paneli i obramowań. Zmiana jest widoczna od razu na podglądzie i w całym odtwarzaczu."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,8" />
+                                    <ComboBox x:Name="ThemeCombo" Style="{StaticResource LumenComboBox}"
+                                              ItemsSource="{Binding ThemeOptions}"
+                                              SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
+                                              DisplayMemberPath="Display"
+                                              SelectionChanged="ThemeCombo_SelectionChanged" />
+                                    <TextBlock Text="{Binding SelectedTheme.Description}" Style="{StaticResource DimText}"
+                                               TextWrapping="Wrap" Margin="2,7,0,0" />
+                                    <StackPanel Orientation="Horizontal" Margin="2,10,0,0">
+                                        <Border Width="34" Height="22" CornerRadius="6" BorderThickness="1"
+                                                Background="{Binding SelectedTheme.BackgroundBrush}"
+                                                BorderBrush="{DynamicResource App.BorderStrong}" Margin="0,0,6,0" />
+                                        <Border Width="34" Height="22" CornerRadius="6" BorderThickness="1"
+                                                Background="{Binding SelectedTheme.SurfaceBrush}"
+                                                BorderBrush="{DynamicResource App.BorderStrong}" Margin="0,0,6,0" />
+                                        <Border Width="34" Height="22" CornerRadius="6" BorderThickness="1"
+                                                Background="{Binding SelectedTheme.BorderBrushSample}"
+                                                BorderBrush="{DynamicResource App.BorderStrong}" />
+                                        <TextBlock Text="podgląd palety" Style="{StaticResource DimText}"
+                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Akcent -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Kolor akcentu" Style="{StaticResource SectionLabel}" />
+                                    <ItemsControl ItemsSource="{Binding AccentPresets}" Margin="0,0,0,10">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Style="{StaticResource SubtleButton}" Padding="2" Margin="0,0,4,4"
+                                                        Tag="{Binding Hex}" Click="AccentPreset_Click"
+                                                        ToolTip="{Binding Name}" Focusable="False">
+                                                    <Border Width="26" Height="26" CornerRadius="8"
+                                                            Background="{Binding Brush}"
+                                                            BorderBrush="{DynamicResource App.BorderStrong}" BorderThickness="1" />
+                                                </Button>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="42" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Własny kolor" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <TextBox x:Name="AccentBox" Grid.Column="1" Style="{StaticResource LumenTextBox}"
+                                                 FontFamily="Consolas"
+                                                 Text="{Binding AccentColor, UpdateSourceTrigger=PropertyChanged}"
+                                                 TextChanged="AccentBox_TextChanged" />
+                                        <Border Grid.Column="2" Width="30" Height="30" CornerRadius="9" Margin="8,0,0,0"
+                                                Background="{Binding AccentBrush}"
+                                                BorderBrush="{DynamicResource App.BorderStrong}" BorderThickness="1" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding AccentValidationText}" Style="{StaticResource DimText}"
+                                               Margin="132,0,0,0" />
+
+
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Tło akcentu (%)" Style="{StaticResource MutedText}" VerticalAlignment="Center"
+                                                   ToolTip="Intensywność delikatnego tła pod zaznaczonymi elementami." />
+                                        <Slider x:Name="AccentIntensitySlider" Grid.Column="1" Style="{StaticResource LumenSlider}"
+                                                Minimum="5" Maximum="60" SmallChange="1" LargeChange="5"
+                                                Value="{Binding AccentSoftPercent, Mode=TwoWay}"
+                                                ValueChanged="AccentIntensitySlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" Text="{Binding AccentSoftPercent, StringFormat={}{0}%}"
+                                                   Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Kształt i pasek odtwarzania -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Kształt i pasek odtwarzania" Style="{StaticResource SectionLabel}" />
+
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Zaokrąglenie rogów" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider x:Name="CornerSlider" Grid.Column="1" Style="{StaticResource LumenSlider}"
+                                                Minimum="0" Maximum="18" SmallChange="1" LargeChange="2"
+                                                Value="{Binding UiCornerRadius, Mode=TwoWay}"
+                                                ValueChanged="CornerSlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" Text="{Binding UiCornerRadius, StringFormat={}{0:0}}"
+                                                   Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                    </Grid>
+
+                                    <CheckBox Content="Pokaż punkty A/B na pasku postępu" IsChecked="{Binding ShowAbMarkers, Mode=TwoWay}"
+                                              Margin="0,3"
+                                              ToolTip="Delikatne znaczniki A i B na pasku, bez zasłaniania podglądu." />
+                                    <CheckBox Content="Podświetl fragment pętli A–B" IsChecked="{Binding HighlightAbLoopRegion, Mode=TwoWay}"
+                                              Margin="0,3" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Podgląd -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Podgląd na żywo" Style="{StaticResource SectionLabel}" />
+                                    <Border Background="{DynamicResource App.Background}" CornerRadius="{DynamicResource App.CardCornerRadius}"
+                                            BorderBrush="{DynamicResource App.Border}" BorderThickness="1" Padding="14">
+                                        <StackPanel>
+                                            <TextBlock Text="Lumen Player" FontSize="18" FontWeight="SemiBold" />
+                                            <TextBlock Text="Motyw, akcent i zaokrąglenia zmieniają się natychmiast."
+                                                       Foreground="{DynamicResource App.TextMuted}" FontSize="12" Margin="0,2,0,10" />
+
+                                            <Grid Height="20">
+                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                                        Background="{DynamicResource App.BorderStrong}" />
+                                                <Border Height="4" CornerRadius="2" Width="210" HorizontalAlignment="Left"
+                                                        VerticalAlignment="Center" Background="{DynamicResource App.Accent}" />
+                                                <Rectangle Width="2" Height="16" HorizontalAlignment="Left" Margin="124,0,0,0"
+                                                           VerticalAlignment="Center" Fill="{DynamicResource App.Accent}" />
+                                                <Rectangle Width="2" Height="16" HorizontalAlignment="Left" Margin="238,0,0,0"
+                                                           VerticalAlignment="Center" Fill="{DynamicResource App.Accent}" />
+                                                <TextBlock Text="A" FontSize="8.5" FontWeight="SemiBold" Margin="129,0,0,0"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                           Foreground="{DynamicResource App.Accent}" />
+                                                <TextBlock Text="B" FontSize="8.5" FontWeight="SemiBold" Margin="243,0,0,0"
+                                                           HorizontalAlignment="Left" VerticalAlignment="Top"
+                                                           Foreground="{DynamicResource App.Accent}" />
+                                            </Grid>
+
+                                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                                <Border Background="{DynamicResource App.AccentSoft}" CornerRadius="999"
+                                                        Padding="10,4" BorderThickness="0">
+                                                    <TextBlock Text="Akcent" FontSize="11.5" FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource App.Accent}" />
+                                                </Border>
+                                                <Border Background="{DynamicResource App.SurfaceAlt}" CornerRadius="{DynamicResource App.ControlCornerRadius}"
+                                                        Padding="10,4" Margin="8,0,0,0" BorderThickness="1"
+                                                        BorderBrush="{DynamicResource App.Border}">
+                                                    <TextBlock Text="Przycisk" FontSize="11.5"
+                                                               Foreground="{DynamicResource App.Text}" />
+                                                </Border>
+                                                <TextBlock Text="A — 01:24    B — 02:40" Style="{StaticResource NumericText}"
+                                                           Margin="12,0,0,0" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- =========================================================
+                     Napisy
+                     ========================================================= -->
+                <TabItem AutomationProperties.Name="Napisy">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                                       Margin="0,0,7,0" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                            <TextBlock Text="Napisy" FontSize="12.5" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <!-- Napisy -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Napisy" Style="{StaticResource SectionLabel}" />
+                                    <CheckBox Content="Domyślnie pokazuj napisy" IsChecked="{Binding SubtitlesVisible, Mode=TwoWay}" Margin="0,3,0,10" />
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Rozmiar czcionki" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="8" Maximum="160"
+                                                Value="{Binding SubtitleFontSize, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding SubtitleFontSize, StringFormat={}{0:0}}"
+                                                   Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Pozycja (0–100)" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="0" Maximum="100"
+                                                Value="{Binding SubtitlePosition, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding SubtitlePosition, StringFormat={}{0:0}}"
+                                                   Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Opóźnienie (ms)" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="-30000" Maximum="30000"
+                                                SmallChange="100" LargeChange="1000" Value="{Binding SubtitleDelayMs, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding SubtitleDelayMs}" Style="{StaticResource NumericText}"
+                                                   HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Kolor (#AARRGGBB)" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <TextBox Grid.Column="1" Style="{StaticResource LumenTextBox}" FontFamily="Consolas"
+                                                 Text="{Binding SubtitleColor, UpdateSourceTrigger=LostFocus}" />
+                                    </Grid>
+                                    <TextBlock Text="Napisy działają także dla plików z samym dźwiękiem — są rysowane nad okładką audio."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,9,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Zrzuty ekranu -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="Zrzuty ekranu" Style="{StaticResource SectionLabel}" />
+                                    <CheckBox Content="Dołączaj napisy do zrzutów" IsChecked="{Binding ScreenshotWithSubtitles, Mode=TwoWay}"
+                                              Margin="0,3,0,10" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="FolderBox" Style="{StaticResource LumenTextBox}"
+                                                 Text="{Binding ScreenshotDirectory, UpdateSourceTrigger=LostFocus}" />
+                                        <Button Grid.Column="1" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
+                                                Click="BrowseScreenshotFolder_Click" Content="Zmień…" />
+                                    </Grid>
+                                    <TextBlock x:Name="ScreenshotPathText" Text="—" Style="{StaticResource DimText}"
+                                               TextWrapping="Wrap" Margin="2,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- =========================================================
+                     Transkrypcja
+                     ========================================================= -->
+                <TabItem AutomationProperties.Name="Transkrypcja">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE720;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                                       Margin="0,0,7,0" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                            <TextBlock Text="Transkrypcja" FontSize="12.5" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <!-- Live Transcription -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Live Transcription" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="Modele whisper.cpp (pliki ggml-*.bin) są wczytywane z wybranego folderu. Domyślnie: %APPDATA%\LumenPlayer\models."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Folder modeli" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <TextBox x:Name="ModelsFolderBox" Grid.Column="1" Style="{StaticResource LumenTextBox}"
+                                                 Text="{Binding TranscriptionModelDirectory, UpdateSourceTrigger=PropertyChanged}" />
+                                        <Button Grid.Column="2" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
+                                                Click="BrowseModelsFolder_Click" Content="Przeglądaj…" />
+                                    </Grid>
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Wątki CPU" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider Grid.Column="1" Style="{StaticResource LumenSlider}" Minimum="0" Maximum="16"
+                                                SmallChange="1" LargeChange="2" Value="{Binding TranscriptionThreads, Mode=TwoWay}" />
+                                        <TextBlock Grid.Column="2" Text="{Binding TranscriptionThreads, StringFormat={}{0}}" Style="{StaticResource NumericText}"
+                                                   HorizontalAlignment="Right" />
+                                    </Grid>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Priorytet procesu" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Style="{StaticResource LumenComboBox}"
+                                                  ItemsSource="{Binding PriorityOptions}"
+                                                  SelectedItem="{Binding SelectedTranscriptionPriority, Mode=TwoWay}"
+                                                  DisplayMemberPath="Display" />
+                                    </Grid>
+                                    <TextBlock Text="0 wątków oznacza automatyczny dobór. Whisper działa w osobnym procesie, więc błąd transkrypcji nie zatrzymuje odtwarzania."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- =========================================================
+                     Skróty
+                     ========================================================= -->
+                <TabItem AutomationProperties.Name="Skróty">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE765;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                                       Margin="0,0,7,0" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                            <TextBlock Text="Skróty" FontSize="12.5" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <!-- Skróty -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,6">
+                                        <TextBlock Text="Skróty klawiszowe" Style="{StaticResource SectionLabel}" />
+                                        <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Right"
+                                                Click="ResetShortcuts_Click" Padding="8,2" Margin="0,-6,0,0">
+                                            <TextBlock Text="Przywróć domyślne" />
+                                        </Button>
+                                    </Grid>
+                                    <TextBlock Text="Kliknij pole skrótu i naciśnij wybraną kombinację klawiszy."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,8" />
+                                    <ItemsControl ItemsSource="{Binding Shortcuts}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,2">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="190" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" FontSize="12.5" />
+                                                        <TextBlock Text="{Binding Category}" Style="{StaticResource DimText}" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1">
+                                                        <TextBox Style="{StaticResource LumenTextBox}" Padding="8,5"
+                                                                 Text="{Binding Gesture, UpdateSourceTrigger=PropertyChanged}"
+                                                                 TextAlignment="Center" FontFamily="Consolas" FontSize="11.5"
+                                                                 PreviewKeyDown="ShortcutBox_PreviewKeyDown" />
+                                                        <TextBlock Text="{Binding Error}" Foreground="{DynamicResource App.Danger}"
+                                                                   FontSize="10.5" TextWrapping="Wrap" Margin="2,2,0,0"
+                                                                   Visibility="{Binding Error, Converter={StaticResource NullToVisibility}}" />
+                                                    </StackPanel>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <!-- =========================================================
+                     O aplikacji
+                     ========================================================= -->
+                <TabItem AutomationProperties.Name="O aplikacji">
+                    <TabItem.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                                       Margin="0,0,7,0" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                            <TextBlock Text="O aplikacji" FontSize="12.5" VerticalAlignment="Center"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
+                        </StackPanel>
+                    </TabItem.Header>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
+                        <StackPanel>
+                            <!-- Informacje -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <TextBlock Text="O aplikacji" Style="{StaticResource SectionLabel}" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="Wersja" Style="{StaticResource SectionLabel}" />
+                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.2.0" Style="{StaticResource ValueText}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="Silnik" Style="{StaticResource SectionLabel}" />
+                                            <TextBlock x:Name="MpvStateText" Text="—" Style="{StaticResource ValueText}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="Plik mpv" Style="{StaticResource SectionLabel}" Margin="0,10,0,0" />
+                                    <TextBlock x:Name="EnginePathText" Text="—" Style="{StaticResource DimText}" TextWrapping="Wrap" />
+                                    <TextBlock Text="Folder danych" Style="{StaticResource SectionLabel}" Margin="0,10,0,0" />
+                                    <TextBlock x:Name="DataPathText" Text="—" Style="{StaticResource DimText}" TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                        <Button Style="{StaticResource BaseButton}" Click="OpenDataFolder_Click" Margin="0,0,8,0"
+                                                Content="Otwórz folder danych" />
+                                        <Button Style="{StaticResource BaseButton}" Click="OpenLogsFolder_Click"
+                                                Content="Otwórz dzienniki" />
+                                    </StackPanel>
+                                    <TextBlock Text="Lumen Player korzysta z mpv (GPLv2+) oraz bibliotek .NET. Pełne informacje o licencjach znajdują się w pliku THIRD-PARTY-NOTICES.md."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,12,0,0" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+
+            <Border Grid.Row="2" Background="{DynamicResource App.BackgroundElevated}" BorderBrush="{DynamicResource App.Border}"
                     BorderThickness="0,1,0,0" Padding="18,12">
                 <Grid>
-                    <TextBlock Text="Zmiany są zapisywane po kliknięciu „Zapisz”." Style="{StaticResource DimText}"
-                               VerticalAlignment="Center" />
+                    <TextBlock Text="Wygląd zmienia się na żywo. Pozostałe zmiany zapiszesz przyciskiem „Zapisz”."
+                               Style="{StaticResource DimText}" VerticalAlignment="Center" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                         <Button Style="{StaticResource BaseButton}" Content="Anuluj" Click="Cancel_Click"
                                 Margin="0,0,8,0" IsCancel="True" />

@@ -39,6 +39,7 @@ public static class MpvProperties
     public const string SubDelay = "sub-delay";
     public const string AudioDelay = "audio-delay";
     public const string SubVisibility = "sub-visibility";
+    public const string SubText = "sub-text";
     public const string SubFontSize = "sub-font-size";
     public const string SubColor = "sub-color";
     public const string SubPosition = "sub-pos";
