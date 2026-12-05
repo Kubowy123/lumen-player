@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Windows;
 using System.Windows.Media;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Helpers;
@@ -105,6 +106,29 @@ public sealed class AccentPreset
     public SolidColorBrush Brush { get; }
 }
 
+/// <summary>Lista rodzin czcionek dostępnych w systemie (leniwie, raz na proces).</summary>
+public static class FontFamilyCatalog
+{
+    public static IReadOnlyList<string> All { get; } = Load();
+
+    private static IReadOnlyList<string> Load()
+    {
+        try
+        {
+            return Fonts.SystemFontFamilies
+                .Select(family => family.Source)
+                .Where(name => !string.IsNullOrWhiteSpace(name))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+        catch
+        {
+            return ["Segoe UI"];
+        }
+    }
+}
+
 public sealed class SettingsViewModel : ObservableObject
 {
     public SettingsViewModel(AppSettings source)
@@ -133,6 +157,14 @@ public sealed class SettingsViewModel : ObservableObject
         _uiCornerRadius = Math.Clamp(source.UiCornerRadius, 0, 18);
         ShowAbMarkers = source.ShowAbMarkers;
         HighlightAbLoopRegion = source.HighlightAbLoopRegion;
+
+        _uiFontFamily = ThemeService.NormalizeFontFamily(source.UiFontFamily);
+        _uiFontSize = Math.Clamp(source.UiFontSize, 10, 18);
+        _uiFontBold = source.UiFontBold;
+        _uiFontItalic = source.UiFontItalic;
+        SyncHsvFromHex(_accentColor);
+
+        PreTranscribeBeforePlayback = source.PreTranscribeBeforePlayback;
 
         TranscriptionModelDirectory = source.TranscriptionModelDirectory;
         TranscriptionThreads = source.TranscriptionThreads;
@@ -174,18 +206,68 @@ public sealed class SettingsViewModel : ObservableObject
     }
 
     private string _accentColor;
+    private bool _syncingAccentHsv;
+    private double _accentHue;
+    private double _accentSaturation = 100;
+    private double _accentValue = 100;
+
     public string AccentColor
     {
         get => _accentColor;
         set
         {
-            if (SetProperty(ref _accentColor, value))
+            if (!SetProperty(ref _accentColor, value)) return;
+            if (!_syncingAccentHsv)
             {
-                OnPropertyChanged(nameof(AccentBrush));
-                OnPropertyChanged(nameof(AccentValidationText));
+                SyncHsvFromHex(value);
+            }
+
+            OnPropertyChanged(nameof(AccentBrush));
+            OnPropertyChanged(nameof(AccentValidationText));
+            OnPropertyChanged(nameof(AccentHexDisplay));
+        }
+    }
+
+    /// <summary>Odcień 0–360 — sterowany wizualnym wyborem koloru.</summary>
+    public double AccentHue
+    {
+        get => _accentHue;
+        set
+        {
+            if (SetProperty(ref _accentHue, Math.Clamp(value, 0, 360)))
+            {
+                UpdateAccentFromHsv();
             }
         }
     }
+
+    /// <summary>Nasycenie 0–100.</summary>
+    public double AccentSaturation
+    {
+        get => _accentSaturation;
+        set
+        {
+            if (SetProperty(ref _accentSaturation, Math.Clamp(value, 0, 100)))
+            {
+                UpdateAccentFromHsv();
+            }
+        }
+    }
+
+    /// <summary>Jasność 0–100.</summary>
+    public double AccentValue
+    {
+        get => _accentValue;
+        set
+        {
+            if (SetProperty(ref _accentValue, Math.Clamp(value, 0, 100)))
+            {
+                UpdateAccentFromHsv();
+            }
+        }
+    }
+
+    public string AccentHexDisplay => AccentColor.ToUpperInvariant();
 
     public SolidColorBrush AccentBrush =>
         ThemeService.CreateBrush(ThemeService.ParseColor(AccentColor, Colors.Orange));
@@ -193,6 +275,61 @@ public sealed class SettingsViewModel : ObservableObject
     public string AccentValidationText => ThemeService.TryParseHex(AccentColor, out _)
         ? "Format: #RRGGBB lub #AARRGGBB."
         : "Nieprawidłowy kolor — użyj np. #FFB454.";
+
+    /// <summary>Ustawia kolor akcentu z bieżących suwaków HSV (bez wpisywania HEX).</summary>
+    public void SetAccentFromHsv(double hue, double saturation, double value)
+    {
+        _syncingAccentHsv = true;
+        try
+        {
+            _accentHue = Math.Clamp(hue, 0, 360);
+            _accentSaturation = Math.Clamp(saturation, 0, 100);
+            _accentValue = Math.Clamp(value, 0, 100);
+            OnPropertyChanged(nameof(AccentHue));
+            OnPropertyChanged(nameof(AccentSaturation));
+            OnPropertyChanged(nameof(AccentValue));
+
+            var rgb = ColorMath.ToRgb(new HsvColor(
+                _accentHue,
+                _accentSaturation / 100.0,
+                _accentValue / 100.0));
+            _accentColor = ColorMath.ToHex(rgb.Red, rgb.Green, rgb.Blue);
+            OnPropertyChanged(nameof(AccentColor));
+            OnPropertyChanged(nameof(AccentBrush));
+            OnPropertyChanged(nameof(AccentValidationText));
+            OnPropertyChanged(nameof(AccentHexDisplay));
+        }
+        finally
+        {
+            _syncingAccentHsv = false;
+        }
+    }
+
+    private void UpdateAccentFromHsv()
+    {
+        if (_syncingAccentHsv) return;
+        SetAccentFromHsv(_accentHue, _accentSaturation, _accentValue);
+    }
+
+    private void SyncHsvFromHex(string? hex)
+    {
+        if (!ThemeService.TryParseHex(hex, out var color)) return;
+        var hsv = ColorMath.FromRgb(color.R, color.G, color.B);
+        _syncingAccentHsv = true;
+        try
+        {
+            _accentHue = Math.Round(hsv.Hue, 1);
+            _accentSaturation = Math.Round(hsv.Saturation * 100, 1);
+            _accentValue = Math.Round(hsv.Value * 100, 1);
+            OnPropertyChanged(nameof(AccentHue));
+            OnPropertyChanged(nameof(AccentSaturation));
+            OnPropertyChanged(nameof(AccentValue));
+        }
+        finally
+        {
+            _syncingAccentHsv = false;
+        }
+    }
 
     private int _accentSoftPercent;
     public int AccentSoftPercent
@@ -210,6 +347,85 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool ShowAbMarkers { get; set; }
     public bool HighlightAbLoopRegion { get; set; }
+
+    // ---------------- Czcionka interfejsu ----------------
+
+    private string _uiFontFamily;
+    public string UiFontFamily
+    {
+        get => _uiFontFamily;
+        set
+        {
+            var normalized = string.IsNullOrWhiteSpace(value) ? "Segoe UI" : value.Trim();
+            if (SetProperty(ref _uiFontFamily, normalized))
+            {
+                OnPropertyChanged(nameof(UiFontPreviewFamily));
+            }
+        }
+    }
+
+    private double _uiFontSize;
+    public double UiFontSize
+    {
+        get => _uiFontSize;
+        set
+        {
+            if (SetProperty(ref _uiFontSize, Math.Clamp(value, 10, 18)))
+            {
+                OnPropertyChanged(nameof(UiFontSizeText));
+            }
+        }
+    }
+
+    public string UiFontSizeText => $"{UiFontSize:0}";
+
+    private bool _uiFontBold;
+    public bool UiFontBold
+    {
+        get => _uiFontBold;
+        set
+        {
+            if (SetProperty(ref _uiFontBold, value))
+            {
+                OnPropertyChanged(nameof(UiFontWeight));
+            }
+        }
+    }
+
+    private bool _uiFontItalic;
+    public bool UiFontItalic
+    {
+        get => _uiFontItalic;
+        set
+        {
+            if (SetProperty(ref _uiFontItalic, value))
+            {
+                OnPropertyChanged(nameof(UiFontStyle));
+            }
+        }
+    }
+
+    public FontWeight UiFontWeight => UiFontBold ? FontWeights.Bold : FontWeights.Normal;
+    public FontStyle UiFontStyle => UiFontItalic ? FontStyles.Italic : FontStyles.Normal;
+
+    public FontFamily UiFontPreviewFamily
+    {
+        get
+        {
+            try
+            {
+                return new FontFamily(UiFontFamily);
+            }
+            catch
+            {
+                return new FontFamily("Segoe UI");
+            }
+        }
+    }
+
+    public IReadOnlyList<string> FontFamilies => FontFamilyCatalog.All;
+
+    public bool PreTranscribeBeforePlayback { get; set; }
 
     public IReadOnlyList<ThemeOption> ThemeOptions => ThemeCatalog.All;
 
@@ -265,6 +481,12 @@ public sealed class SettingsViewModel : ObservableObject
             return false;
         }
 
+        if (string.IsNullOrWhiteSpace(UiFontFamily))
+        {
+            error = "Wybierz rodzinę czcionki interfejsu.";
+            return false;
+        }
+
         var used = new Dictionary<string, ShortcutEditorViewModel>(StringComparer.OrdinalIgnoreCase);
         foreach (var shortcut in Shortcuts)
         {
@@ -314,6 +536,11 @@ public sealed class SettingsViewModel : ObservableObject
         target.UiCornerRadius = Math.Clamp(UiCornerRadius, 0, 18);
         target.ShowAbMarkers = ShowAbMarkers;
         target.HighlightAbLoopRegion = HighlightAbLoopRegion;
+        target.UiFontFamily = ThemeService.NormalizeFontFamily(UiFontFamily);
+        target.UiFontSize = Math.Clamp(UiFontSize, 10, 18);
+        target.UiFontBold = UiFontBold;
+        target.UiFontItalic = UiFontItalic;
+        target.PreTranscribeBeforePlayback = PreTranscribeBeforePlayback;
         target.TranscriptionModelDirectory = TranscriptionModelDirectory ?? string.Empty;
         target.TranscriptionThreads = Math.Clamp(TranscriptionThreads, 0, 16);
         target.TranscriptionPriority = SelectedTranscriptionPriority.Value;

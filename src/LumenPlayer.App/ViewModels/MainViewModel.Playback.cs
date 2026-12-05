@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
+using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Engine.Mpv;
@@ -775,6 +776,10 @@ public sealed partial class MainViewModel
             await StopLiveTranscriptionSessionAsync(restoreSelection: false);
         }
 
+        // Przerwanie przygotowania napisów poprzedniego materiału, zanim zaczniemy
+        // ładować nowy plik (jeden silnik whisper nie może obsłużyć dwóch zadań).
+        await StopPreTranscriptionAsync();
+
         try
         {
             var resumePosition = Math.Max(0, startSeconds);
@@ -792,7 +797,11 @@ public sealed partial class MainViewModel
             Position = 0;
             _autoSubtitlesPath = null;
             SubtitleOverlayText = string.Empty;
-            await _engine.LoadFileAsync(path, resumePosition, autoPlay);
+
+            // Gdy wstępna transkrypcja jest włączona, materiał ładujemy zatrzymany,
+            // przygotowujemy napisy z całości, a dopiero potem zaczynamy odtwarzanie.
+            var deferPlayback = autoPlay && Settings.PreTranscribeBeforePlayback;
+            await _engine.LoadFileAsync(path, resumePosition, deferPlayback ? false : autoPlay);
 
             _currentPath = path;
             _lastStoppedPath = null;
@@ -842,7 +851,28 @@ public sealed partial class MainViewModel
             await _engine.SetAudioDelayAsync(AudioDelaySeconds);
             _services.Settings.AudioDelaySeconds = AudioDelaySeconds;
 
-            await StartTranscriptionForCurrentMediaAsync();
+            var preparedSubtitles = false;
+            if (deferPlayback)
+            {
+                // Błąd lub anulowanie przygotowania napisów nie blokuje odtwarzania.
+                preparedSubtitles = await TryPrepareSubtitlesBeforePlaybackAsync(path, showBusy: true);
+            }
+
+            // Gdy mamy gotowe napisy z całego materiału, nie uruchamiamy drugiej,
+            // równoległej transkrypcji na żywo — odtwarzanie ma pozostać lekkie.
+            await StartTranscriptionForCurrentMediaAsync(allowLive: !preparedSubtitles);
+
+            if (deferPlayback && autoPlay)
+            {
+                try
+                {
+                    await _engine.PlayAsync();
+                }
+                catch (Exception ex)
+                {
+                    _logger.Warn($"Nie można wznowić odtwarzania po przygotowaniu napisów: {ex.Message}");
+                }
+            }
 
             SetStatus(
                 autoPlay ? PlaybackStatus.Playing : PlaybackStatus.Paused,
@@ -1374,6 +1404,7 @@ public sealed partial class MainViewModel
         var previousHardware = Settings.HardwareDecoding;
         model.ApplyTo(Settings);
         _services.SaveSettings();
+        ThemeService.Apply(Settings);
         ReloadShortcuts();
 
         _isSidePanelOpen = Settings.ShowSidePanel;

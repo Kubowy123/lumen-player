@@ -24,6 +24,11 @@ public sealed class AppearanceSettingsTests
         Assert.InRange(settings.UiCornerRadius, 0, 18);
         Assert.True(settings.ShowAbMarkers);
         Assert.True(settings.HighlightAbLoopRegion);
+        Assert.Equal("Segoe UI", settings.UiFontFamily);
+        Assert.InRange(settings.UiFontSize, 10, 18);
+        Assert.False(settings.UiFontBold);
+        Assert.False(settings.UiFontItalic);
+        Assert.True(settings.PreTranscribeBeforePlayback);
     }
 
     [Fact]
@@ -36,7 +41,12 @@ public sealed class AppearanceSettingsTests
             AccentSoftPercent = 24,
             UiCornerRadius = 12,
             ShowAbMarkers = false,
-            HighlightAbLoopRegion = false
+            HighlightAbLoopRegion = false,
+            UiFontFamily = "Georgia",
+            UiFontSize = 15,
+            UiFontBold = true,
+            UiFontItalic = true,
+            PreTranscribeBeforePlayback = false
         };
 
         var json = JsonSerializer.Serialize(settings, Options);
@@ -49,6 +59,11 @@ public sealed class AppearanceSettingsTests
         Assert.Equal(12, copy.UiCornerRadius);
         Assert.False(copy.ShowAbMarkers);
         Assert.False(copy.HighlightAbLoopRegion);
+        Assert.Equal("Georgia", copy.UiFontFamily);
+        Assert.Equal(15, copy.UiFontSize);
+        Assert.True(copy.UiFontBold);
+        Assert.True(copy.UiFontItalic);
+        Assert.False(copy.PreTranscribeBeforePlayback);
     }
 
     [Fact]
@@ -63,5 +78,8 @@ public sealed class AppearanceSettingsTests
         Assert.Equal("#FFB454", settings.AccentColor);
         Assert.InRange(settings.AccentSoftPercent, 5, 60);
         Assert.True(settings.ShowAbMarkers);
+        Assert.Equal("Segoe UI", settings.UiFontFamily);
+        Assert.Equal(13, settings.UiFontSize);
+        Assert.True(settings.PreTranscribeBeforePlayback);
     }
 }

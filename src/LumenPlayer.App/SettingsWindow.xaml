@@ -160,11 +160,12 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
 
-                                    <Grid Margin="0,0,0,10">
+                                    <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="130" />
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="42" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <TextBlock Text="Własny kolor" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
                                         <TextBox x:Name="AccentBox" Grid.Column="1" Style="{StaticResource LumenTextBox}"
@@ -174,9 +175,80 @@
                                         <Border Grid.Column="2" Width="30" Height="30" CornerRadius="9" Margin="8,0,0,0"
                                                 Background="{Binding AccentBrush}"
                                                 BorderBrush="{DynamicResource App.BorderStrong}" BorderThickness="1" />
+                                        <Button x:Name="AccentPickerButton" Grid.Column="3" Style="{StaticResource SubtleButton}"
+                                                Padding="10,4" Margin="8,0,0,0" Click="OpenAccentPicker_Click"
+                                                Content="Wybierz kolor…" />
                                     </Grid>
                                     <TextBlock Text="{Binding AccentValidationText}" Style="{StaticResource DimText}"
                                                Margin="132,0,0,0" />
+
+                                    <Popup x:Name="AccentPickerPopup" PlacementTarget="{Binding ElementName=AccentPickerButton}"
+                                           Placement="Bottom" StaysOpen="False" AllowsTransparency="True"
+                                           PopupAnimation="Fade" HorizontalOffset="-170">
+                                        <Border Background="{DynamicResource App.BackgroundElevated}"
+                                                BorderBrush="{DynamicResource App.BorderStrong}" BorderThickness="1"
+                                                CornerRadius="10" Padding="14" Width="330"
+                                                Margin="8">
+                                            <StackPanel>
+                                                <TextBlock Text="Wizualny wybór koloru" Style="{StaticResource SectionLabel}" />
+                                                <Border Height="46" CornerRadius="8" Background="{Binding AccentBrush}"
+                                                        BorderBrush="{DynamicResource App.BorderStrong}" BorderThickness="1"
+                                                        Margin="0,2,0,10" />
+
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="86" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="38" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Odcień" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                                    <Slider x:Name="AccentHueSlider" Grid.Column="1" Style="{StaticResource LumenSlider}"
+                                                            Minimum="0" Maximum="360" SmallChange="1" LargeChange="15"
+                                                            Value="{Binding AccentHue, Mode=OneWay}"
+                                                            ValueChanged="AccentHsvSlider_ValueChanged" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding AccentHue, StringFormat={}{0:0}°}"
+                                                               Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                                </Grid>
+
+                                                <Grid Margin="0,0,0,8">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="86" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="38" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Nasycenie" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                                    <Slider x:Name="AccentSaturationSlider" Grid.Column="1" Style="{StaticResource LumenSlider}"
+                                                            Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                                                            Value="{Binding AccentSaturation, Mode=OneWay}"
+                                                            ValueChanged="AccentHsvSlider_ValueChanged" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding AccentSaturation, StringFormat={}{0:0}%}"
+                                                               Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                                </Grid>
+
+                                                <Grid Margin="0,0,0,10">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="86" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="38" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="Jasność" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                                    <Slider x:Name="AccentValueSlider" Grid.Column="1" Style="{StaticResource LumenSlider}"
+                                                            Minimum="0" Maximum="100" SmallChange="1" LargeChange="10"
+                                                            Value="{Binding AccentValue, Mode=OneWay}"
+                                                            ValueChanged="AccentHsvSlider_ValueChanged" />
+                                                    <TextBlock Grid.Column="2" Text="{Binding AccentValue, StringFormat={}{0:0}%}"
+                                                               Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                                </Grid>
+
+                                                <Grid>
+                                                    <TextBlock Text="{Binding AccentHexDisplay}" Style="{StaticResource NumericText}"
+                                                               VerticalAlignment="Center" />
+                                                    <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Right"
+                                                            Padding="10,4" Click="CloseAccentPicker_Click" Content="Gotowe" />
+                                                </Grid>
+                                            </StackPanel>
+                                        </Border>
+                                    </Popup>
 
 
                                     <Grid Margin="0,12,0,0">
@@ -194,6 +266,67 @@
                                         <TextBlock Grid.Column="2" Text="{Binding AccentSoftPercent, StringFormat={}{0}%}"
                                                    Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
                                     </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Czcionka interfejsu -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Czcionka interfejsu" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="Rodzina, rozmiar, pogrubienie i kursywa są stosowane od razu w całym odtwarzaczu."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,8" />
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Rodzina" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <ComboBox x:Name="FontFamilyCombo" Grid.Column="1" Style="{StaticResource LumenComboBox}"
+                                                  ItemsSource="{Binding FontFamilies}"
+                                                  SelectedItem="{Binding UiFontFamily, Mode=TwoWay}"
+                                                  SelectionChanged="FontFamilyCombo_SelectionChanged" />
+                                    </Grid>
+
+                                    <Grid Margin="0,0,0,8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="60" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Rozmiar" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <Slider x:Name="UiFontSizeSlider" Grid.Column="1" Style="{StaticResource LumenSlider}"
+                                                Minimum="10" Maximum="18" SmallChange="0.5" LargeChange="1"
+                                                Value="{Binding UiFontSize, Mode=TwoWay}"
+                                                ValueChanged="UiFontSizeSlider_ValueChanged" />
+                                        <TextBlock Grid.Column="2" Text="{Binding UiFontSizeText}"
+                                                   Style="{StaticResource NumericText}" HorizontalAlignment="Right" />
+                                    </Grid>
+
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <CheckBox Content="Pogrubienie" IsChecked="{Binding UiFontBold, Mode=TwoWay}"
+                                                  Margin="0,0,18,0" Checked="FontStyleCheck_Click" Unchecked="FontStyleCheck_Click" />
+                                        <CheckBox Content="Kursywa" IsChecked="{Binding UiFontItalic, Mode=TwoWay}"
+                                                  Checked="FontStyleCheck_Click" Unchecked="FontStyleCheck_Click" />
+                                    </StackPanel>
+
+                                    <Border Background="{DynamicResource App.Background}" CornerRadius="8"
+                                            BorderBrush="{DynamicResource App.Border}" BorderThickness="1" Padding="12,9">
+                                        <StackPanel>
+                                            <TextBlock Text="Podgląd czcionki — Lumen Player"
+                                                       FontFamily="{Binding UiFontPreviewFamily}"
+                                                       FontSize="{Binding UiFontSize}"
+                                                       FontWeight="{Binding UiFontWeight}"
+                                                       FontStyle="{Binding UiFontStyle}" />
+                                            <TextBlock Text="Napisy, panele i etykiety korzystają z tej samej rodziny."
+                                                       FontFamily="{Binding UiFontPreviewFamily}"
+                                                       FontSize="{Binding UiFontSize}"
+                                                       FontWeight="{Binding UiFontWeight}"
+                                                       FontStyle="{Binding UiFontStyle}"
+                                                       Foreground="{DynamicResource App.TextMuted}"
+                                                       Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Border>
                                 </StackPanel>
                             </Border>
 
@@ -236,15 +369,16 @@
                                             <TextBlock Text="Motyw, akcent i zaokrąglenia zmieniają się natychmiast."
                                                        Foreground="{DynamicResource App.TextMuted}" FontSize="12" Margin="0,2,0,10" />
 
-                                            <Grid Height="20">
-                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Center"
+                                            <Grid Height="30">
+                                                <Border Height="4" CornerRadius="2" VerticalAlignment="Bottom" Margin="0,0,0,7"
                                                         Background="{DynamicResource App.BorderStrong}" />
                                                 <Border Height="4" CornerRadius="2" Width="210" HorizontalAlignment="Left"
-                                                        VerticalAlignment="Center" Background="{DynamicResource App.Accent}" />
-                                                <Rectangle Width="2" Height="16" HorizontalAlignment="Left" Margin="124,0,0,0"
-                                                           VerticalAlignment="Center" Fill="{DynamicResource App.Accent}" />
-                                                <Rectangle Width="2" Height="16" HorizontalAlignment="Left" Margin="238,0,0,0"
-                                                           VerticalAlignment="Center" Fill="{DynamicResource App.Accent}" />
+                                                        VerticalAlignment="Bottom" Margin="0,0,0,7"
+                                                        Background="{DynamicResource App.Accent}" />
+                                                <Rectangle Width="2" Height="15" HorizontalAlignment="Left" Margin="124,0,0,2"
+                                                           VerticalAlignment="Bottom" Fill="{DynamicResource App.Accent}" />
+                                                <Rectangle Width="2" Height="15" HorizontalAlignment="Left" Margin="238,0,0,2"
+                                                           VerticalAlignment="Bottom" Fill="{DynamicResource App.Accent}" />
                                                 <TextBlock Text="A" FontSize="8.5" FontWeight="SemiBold" Margin="129,0,0,0"
                                                            HorizontalAlignment="Left" VerticalAlignment="Top"
                                                            Foreground="{DynamicResource App.Accent}" />
@@ -430,6 +564,17 @@
                                                Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,6,0,0" />
                                 </StackPanel>
                             </Border>
+
+                            <!-- Wstępna transkrypcja -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Napisy przed odtwarzaniem" Style="{StaticResource SectionLabel}" />
+                                    <CheckBox Content="Przygotuj napisy z całego materiału przed odtwarzaniem"
+                                              IsChecked="{Binding PreTranscribeBeforePlayback, Mode=TwoWay}" Margin="0,3,0,6" />
+                                    <TextBlock Text="Lumen najpierw analizuje całe audio i zapisuje gotowy plik SRT, a dopiero potem zaczyna odtwarzanie. Dzięki temu późniejsze odtwarzanie nie obciąża CPU i napisy nie mają opóźnień. Kolejne otwarcie tego samego pliku korzysta z gotowych napisów."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,0" />
+                                </StackPanel>
+                            </Border>
                         </StackPanel>
                     </ScrollViewer>
                 </TabItem>
@@ -518,7 +663,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="Wersja" Style="{StaticResource SectionLabel}" />
-                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.2.0" Style="{StaticResource ValueText}" />
+                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.2.1" Style="{StaticResource ValueText}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="Silnik" Style="{StaticResource SectionLabel}" />

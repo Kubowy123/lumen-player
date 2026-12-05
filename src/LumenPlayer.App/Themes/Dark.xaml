@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=mscorlib">
 
     <!-- =========================================================
          Paleta
@@ -30,14 +31,22 @@
     <CornerRadius x:Key="App.ControlCornerRadius">8</CornerRadius>
 
     <FontFamily x:Key="App.IconFont">Segoe MDL2 Assets</FontFamily>
+    <FontFamily x:Key="App.FontFamily">Segoe UI</FontFamily>
+    <sys:Double x:Key="App.FontSize">13</sys:Double>
+    <sys:Double x:Key="App.FontSizeSmall">11</sys:Double>
+    <sys:Double x:Key="App.FontSizeBodySmall">12</sys:Double>
+    <sys:Double x:Key="App.FontSizeControl">12.5</sys:Double>
+    <sys:Double x:Key="App.FontSizeLarge">15</sys:Double>
+    <sys:Double x:Key="App.FontSizeTitle">16</sys:Double>
+    <sys:Double x:Key="App.FontSizeHeading">18</sys:Double>
 
     <!-- =========================================================
          Tekst
          ========================================================= -->
     <Style TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{DynamicResource App.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSize}" />
         <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
         <Setter Property="TextOptions.TextRenderingMode" Value="ClearType" />
     </Style>
@@ -52,37 +61,37 @@
 
     <Style x:Key="SectionLabel" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeSmall}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Margin" Value="2,0,0,6" />
     </Style>
 
     <Style x:Key="PanelTitle" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontSize" Value="15" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeLarge}" />
         <Setter Property="FontWeight" Value="SemiBold" />
     </Style>
 
     <Style x:Key="MutedText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeBodySmall}" />
     </Style>
 
     <Style x:Key="DimText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.TextDim}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeSmall}" />
     </Style>
 
     <Style x:Key="ValueText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeBodySmall}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
     <Style x:Key="NumericText" TargetType="TextBlock">
         <Setter Property="Foreground" Value="{DynamicResource App.TextMuted}" />
-        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeSmall}" />
         <Setter Property="FontFamily" Value="Consolas" />
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
@@ -123,8 +132,8 @@
          ========================================================= -->
     <Style TargetType="ToolTip">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontFamily" Value="Segoe UI" />
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontFamily" Value="{DynamicResource App.FontFamily}" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeBodySmall}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ToolTip">
@@ -234,8 +243,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="13,7" />
-        <Setter Property="FontSize" Value="12.5" />
-        <Setter Property="FontFamily" Value="Segoe UI" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeControl}" />
+        <Setter Property="FontFamily" Value="{DynamicResource App.FontFamily}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -415,7 +424,7 @@
 
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeControl}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="FocusVisualStyle" Value="{x:Null}" />
         <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -468,7 +477,7 @@
 
     <Style TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeControl}" />
         <Setter Property="Cursor" Value="Hand" />
         <Setter Property="Template">
             <Setter.Value>
@@ -668,7 +677,7 @@
     <Style x:Key="LumenComboBoxItem" TargetType="ComboBoxItem">
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
         <Setter Property="Padding" Value="10,7" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeControl}" />
         <Setter Property="HorizontalContentAlignment" Value="Left" />
         <Setter Property="Template">
             <Setter.Value>
@@ -697,7 +706,7 @@
         <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
         <Setter Property="MinHeight" Value="36" />
         <Setter Property="Padding" Value="11,7,32,7" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeControl}" />
         <Setter Property="SnapsToDevicePixels" Value="True" />
         <Setter Property="ItemContainerStyle" Value="{StaticResource LumenComboBoxItem}" />
         <Setter Property="Template">
@@ -754,7 +763,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="Padding" Value="10,7" />
-        <Setter Property="FontSize" Value="12.5" />
+        <Setter Property="FontSize" Value="{DynamicResource App.FontSizeControl}" />
         <Setter Property="CaretBrush" Value="{DynamicResource App.Accent}" />
         <Setter Property="SelectionBrush" Value="{DynamicResource App.AccentSoftStrong}" />
         <Setter Property="Template">

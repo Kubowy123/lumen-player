@@ -22,8 +22,10 @@
             <Style x:Key="LumenWindow" TargetType="Window">
                 <Setter Property="Background" Value="{DynamicResource App.Background}" />
                 <Setter Property="Foreground" Value="{DynamicResource App.Text}" />
-                <Setter Property="FontFamily" Value="Segoe UI" />
-                <Setter Property="FontSize" Value="13" />
+                <Setter Property="FontFamily" Value="{DynamicResource App.FontFamily}" />
+                <Setter Property="FontSize" Value="{DynamicResource App.FontSize}" />
+                <Setter Property="FontWeight" Value="{DynamicResource App.FontWeight}" />
+                <Setter Property="FontStyle" Value="{DynamicResource App.FontStyle}" />
                 <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
                 <Setter Property="UseLayoutRounding" Value="True" />
                 <Setter Property="SnapsToDevicePixels" Value="True" />

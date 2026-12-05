@@ -100,13 +100,18 @@ public sealed class TimelineLoopMarkers : FrameworkElement
         var a = X(start);
         var b = X(end);
 
+        // Etykiety A/B są rysowane nad linią, żeby nie zlewały się ze znacznikiem
+        // ani z paskiem postępu. Sama linia zaczyna się poniżej tekstu.
+        var labelHeight = 11.0;
+        var lineTop = Math.Clamp(labelHeight + 2, 8, Math.Max(8, height - 3));
+
         if (ShowRegion && start is not null && end is not null && end.Value > start.Value)
         {
             var regionColor = Color.FromArgb(30, accentColor.R, accentColor.G, accentColor.B);
             var region = new SolidColorBrush(regionColor);
             region.Freeze();
             drawingContext.DrawRoundedRectangle(region, null,
-                new Rect(a, 2, Math.Max(1, b - a), Math.Max(1, height - 4)), 2, 2);
+                new Rect(a, lineTop, Math.Max(1, b - a), Math.Max(1, height - lineTop - 1)), 2, 2);
         }
 
         if (!ShowMarkers) return;
@@ -115,17 +120,17 @@ public sealed class TimelineLoopMarkers : FrameworkElement
         if (pen.CanFreeze) pen.Freeze();
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
 
-        DrawMarker(drawingContext, a, "A", width, height, pen, accent, dpi, toRight: true);
-        DrawMarker(drawingContext, b, "B", width, height, pen, accent, dpi, toRight: false);
+        DrawMarker(drawingContext, a, "A", width, height, lineTop, pen, accent, dpi, toRight: true);
+        DrawMarker(drawingContext, b, "B", width, height, lineTop, pen, accent, dpi, toRight: false);
     }
 
     private static void DrawMarker(DrawingContext dc, double x, string label, double width, double height,
-        Pen pen, Brush accent, double dpi, bool toRight)
+        double lineTop, Pen pen, Brush accent, double dpi, bool toRight)
     {
         if (double.IsNaN(x)) return;
 
-        dc.DrawLine(pen, new Point(x, 1), new Point(x, height - 1));
-        dc.DrawEllipse(accent, null, new Point(x, 2), 2.2, 2.2);
+        dc.DrawLine(pen, new Point(x, lineTop), new Point(x, height - 1));
+        dc.DrawEllipse(accent, null, new Point(x, lineTop), 2.2, 2.2);
 
         var text = new FormattedText(
             label,
@@ -136,9 +141,11 @@ public sealed class TimelineLoopMarkers : FrameworkElement
             accent,
             dpi);
 
-        var textX = toRight ? x + 4 : x - text.Width - 4;
+        // Odsunięcie etykiety od linii (12 px) mija uchwyt suwaka, dzięki czemu
+        // litera A nie zlewa się z pomarańczowym kółkiem pozycji odtwarzania.
+        var textX = toRight ? x + 12 : x - text.Width - 12;
         textX = Math.Clamp(textX, 1, Math.Max(1, width - text.Width - 1));
-        dc.DrawText(text, new Point(textX, Math.Max(0, height / 2 - text.Height / 2)));
+        dc.DrawText(text, new Point(textX, 0));
     }
 }
 

@@ -267,6 +267,33 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Przygotowanie napisów przed odtwarzaniem -->
+                    <Border Visibility="{Binding IsPreTranscribing, Converter={StaticResource BoolToVisibility}}"
+                            Background="#B3000000" HorizontalAlignment="Stretch" VerticalAlignment="Stretch">
+                        <Border Background="{DynamicResource App.BackgroundElevated}"
+                                BorderBrush="{DynamicResource App.BorderStrong}" BorderThickness="1"
+                                CornerRadius="12" Padding="20,16" Width="430"
+                                HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <StackPanel>
+                                <TextBlock Text="Przygotowywanie napisów" FontSize="15" FontWeight="SemiBold" />
+                                <TextBlock Text="Lumen analizuje całe audio, aby odtwarzanie nie obciążało procesora i napisy nie miały opóźnień."
+                                           Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,4,0,12" />
+                                <ProgressBar Style="{StaticResource LumenProgressBar}" Minimum="0" Maximum="100" Height="5"
+                                             Value="{Binding PreTranscriptionProgress, Mode=OneWay}"
+                                             IsIndeterminate="{Binding PreTranscriptionProgressIndeterminate, Mode=OneWay}" />
+                                <TextBlock Text="{Binding PreTranscriptionDetailText}" Style="{StaticResource MutedText}"
+                                           Margin="0,8,0,0" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding PreTranscriptionPreview}" TextWrapping="Wrap" MaxHeight="52"
+                                           Foreground="{DynamicResource App.TextMuted}" FontSize="12" Margin="0,6,0,0"
+                                           Visibility="{Binding PreTranscriptionPreview, Converter={StaticResource NullToVisibility}}" />
+                                <Button Style="{StaticResource SubtleButton}" HorizontalAlignment="Right"
+                                        Padding="12,5" Margin="0,12,0,0"
+                                        Command="{Binding CancelPreTranscriptionCommand}"
+                                        Content="Anuluj przygotowanie" />
+                            </StackPanel>
+                        </Border>
+                    </Border>
+
                     <!-- Pętla A-B -->
                     <Border Style="{StaticResource Pill}" HorizontalAlignment="Left" VerticalAlignment="Top"
                             Margin="16" Background="#CC1B2430" BorderBrush="{DynamicResource App.BorderStrong}"
@@ -814,6 +841,43 @@
                                             </StackPanel>
                                         </Border>
 
+                                        <!-- Napisy wstępne -->
+                                        <Border Style="{StaticResource Card}" Margin="0,0,0,10">
+                                            <StackPanel>
+                                                <Grid>
+                                                    <TextBlock Text="Napisy przed odtwarzaniem" Style="{StaticResource SectionLabel}" />
+                                                    <TextBlock Text="{Binding PreTranscriptionStatusText}" Style="{StaticResource DimText}"
+                                                               HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                                </Grid>
+                                                <TextBlock Text="{Binding PreTranscriptionDetailText}" Style="{StaticResource DimText}"
+                                                           TextWrapping="Wrap" Margin="0,2,0,6" />
+                                                <ProgressBar Style="{StaticResource LumenProgressBar}" Minimum="0" Maximum="100" Height="4" Margin="0,0,0,6"
+                                                             Value="{Binding PreTranscriptionProgress, Mode=OneWay}"
+                                                             IsIndeterminate="{Binding PreTranscriptionProgressIndeterminate, Mode=OneWay}" />
+                                                <TextBlock Text="{Binding PreTranscriptionPreview}" TextWrapping="Wrap" MaxHeight="60"
+                                                           Foreground="{DynamicResource App.TextMuted}" FontSize="12" Margin="0,0,0,6"
+                                                           Visibility="{Binding PreTranscriptionPreview, Converter={StaticResource NullToVisibility}}" />
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4" Margin="0,0,6,0"
+                                                            Command="{Binding CancelPreTranscriptionCommand}"
+                                                            Visibility="{Binding IsPreTranscribing, Converter={StaticResource BoolToVisibility}}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE71A;" Style="{StaticResource IconText}" FontSize="11" Margin="0,0,6,0" />
+                                                            <TextBlock Text="Anuluj" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                    <Button Style="{StaticResource SubtleButton}" Padding="8,4"
+                                                            Command="{Binding RebuildPreTranscriptionCommand}"
+                                                            Visibility="{Binding IsPreTranscribing, Converter={StaticResource BoolToVisibility}, ConverterParameter=Invert}">
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="&#xE72C;" Style="{StaticResource IconText}" FontSize="11" Margin="0,0,6,0" />
+                                                            <TextBlock Text="Przygotuj ponownie" />
+                                                        </StackPanel>
+                                                    </Button>
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </Border>
+
                                         <!-- Live Transcription -->
                                         <Border Style="{StaticResource Card}" Margin="0,0,0,10">
                                             <StackPanel>
@@ -1264,15 +1328,46 @@
                  ===================================================== -->
             <Border x:Name="PlayerBar" Grid.Row="2" Background="{DynamicResource App.BackgroundElevated}"
                     BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0"
-                    MaxHeight="132" ClipToBounds="True">
+                    MaxHeight="176" ClipToBounds="True">
                 <Grid Margin="16,6,16,8">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
+                    <!-- Pasek przygotowania napisów (widoczny nad native wideo) -->
+                    <Border Grid.Row="0" Margin="0,0,0,6" Padding="10,4" CornerRadius="7"
+                            Background="{DynamicResource App.SurfaceAlt}"
+                            BorderBrush="{DynamicResource App.Border}" BorderThickness="1"
+                            Visibility="{Binding IsPreTranscribing, Converter={StaticResource BoolToVisibility}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE896;" Style="{StaticResource IconText}" FontSize="12"
+                                       Foreground="{DynamicResource App.Accent}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Text="Przygotowywanie napisów z całego materiału"
+                                       Style="{StaticResource MutedText}" VerticalAlignment="Center"
+                                       Margin="8,0,12,0" TextTrimming="CharacterEllipsis" />
+                            <ProgressBar Grid.Column="2" Style="{StaticResource LumenProgressBar}" Width="220" Height="5"
+                                         Minimum="0" Maximum="100" VerticalAlignment="Center"
+                                         Value="{Binding PreTranscriptionProgress, Mode=OneWay}"
+                                         IsIndeterminate="{Binding PreTranscriptionProgressIndeterminate, Mode=OneWay}" />
+                            <TextBlock Grid.Column="3" Text="{Binding PreTranscriptionProgress, StringFormat={}{0:0}%}"
+                                       Style="{StaticResource NumericText}" VerticalAlignment="Center"
+                                       Margin="10,0,12,0" MinWidth="34" TextAlignment="Right" />
+                            <Button Grid.Column="4" Style="{StaticResource SubtleButton}" Padding="9,3"
+                                    Command="{Binding CancelPreTranscriptionCommand}" Content="Anuluj" />
+                        </Grid>
+                    </Border>
+
                     <!-- Postęp -->
-                    <Grid>
+                    <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="*" />
@@ -1300,7 +1395,7 @@
                     </Grid>
 
                     <!-- Sterowanie -->
-                    <Grid Grid.Row="1" Margin="0,4,0,0">
+                    <Grid Grid.Row="2" Margin="0,4,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
                             <ColumnDefinition Width="Auto" />

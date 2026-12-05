@@ -97,18 +97,46 @@ public static class ThemeService
     public const string DefaultAccent = "#FFB454";
 
     public static void Apply(AppSettings settings) =>
-        Apply(settings.AppearanceTheme, settings.AccentColor, settings.AccentSoftPercent, settings.UiCornerRadius);
+        Apply(
+            settings.AppearanceTheme,
+            settings.AccentColor,
+            settings.AccentSoftPercent,
+            settings.UiCornerRadius,
+            settings.UiFontFamily,
+            settings.UiFontSize,
+            settings.UiFontBold,
+            settings.UiFontItalic);
 
     public static void Apply(ThemeOption theme, string? accent, int softPercent, double cornerRadius) =>
-        Apply(theme.Key, accent, softPercent, cornerRadius);
+        Apply(theme.Key, accent, softPercent, cornerRadius, null, 13, false, false);
 
-    public static void Apply(string? themeKey, string? accent, int softPercent, double cornerRadius)
+    public static void Apply(
+        ThemeOption theme,
+        string? accent,
+        int softPercent,
+        double cornerRadius,
+        string? fontFamily,
+        double fontSize,
+        bool bold,
+        bool italic) =>
+        Apply(theme.Key, accent, softPercent, cornerRadius, fontFamily, fontSize, bold, italic);
+
+    public static void Apply(
+        string? themeKey,
+        string? accent,
+        int softPercent,
+        double cornerRadius,
+        string? fontFamily = null,
+        double fontSize = 13,
+        bool bold = false,
+        bool italic = false)
     {
         var app = Application.Current;
         if (app is null) return;
         if (!app.Dispatcher.CheckAccess())
         {
-            app.Dispatcher.Invoke(() => Apply(themeKey, accent, softPercent, cornerRadius));
+            app.Dispatcher.Invoke(() =>
+                Apply(themeKey, accent, softPercent, cornerRadius, fontFamily, fontSize, bold, italic));
             return;
         }
 
@@ -134,6 +162,51 @@ public static class ThemeService
         var corner = Math.Clamp(cornerRadius, 0, 18);
         app.Resources["App.ControlCornerRadius"] = new CornerRadius(corner);
         app.Resources["App.CardCornerRadius"] = new CornerRadius(Math.Min(18, corner + 2));
+
+        ApplyFont(app, fontFamily, fontSize, bold, italic);
+    }
+
+    private static void ApplyFont(
+        Application app,
+        string? fontFamily,
+        double fontSize,
+        bool bold,
+        bool italic)
+    {
+        var familyName = NormalizeFontFamily(fontFamily);
+        var size = Math.Clamp(fontSize, 10, 18);
+        var scale = size / 13.0;
+
+        FontFamily family;
+        try
+        {
+            family = new FontFamily(familyName);
+        }
+        catch
+        {
+            familyName = "Segoe UI";
+            family = new FontFamily(familyName);
+        }
+
+        app.Resources["App.FontFamily"] = family;
+        app.Resources["App.FontFamilyName"] = familyName;
+        app.Resources["App.FontSize"] = size;
+        app.Resources["App.FontSizeSmall"] = Math.Round(11 * scale, 1);
+        app.Resources["App.FontSizeBodySmall"] = Math.Round(12 * scale, 1);
+        app.Resources["App.FontSizeControl"] = Math.Round(12.5 * scale, 1);
+        app.Resources["App.FontSizeLarge"] = Math.Round(15 * scale, 1);
+        app.Resources["App.FontSizeTitle"] = Math.Round(16 * scale, 1);
+        app.Resources["App.FontSizeHeading"] = Math.Round(18 * scale, 1);
+        app.Resources["App.FontWeight"] = bold ? FontWeights.Bold : FontWeights.Normal;
+        app.Resources["App.FontStyle"] = italic ? FontStyles.Italic : FontStyles.Normal;
+    }
+
+    public static string NormalizeFontFamily(string? family)
+    {
+        if (string.IsNullOrWhiteSpace(family)) return "Segoe UI";
+        var value = family.Trim();
+        if (value.Length > 120) value = value[..120];
+        return value;
     }
 
     public static bool TryParseHex(string? text, out Color color)

@@ -630,7 +630,11 @@ public sealed partial class MainViewModel
     }
 
     /// <summary>Wywoływane przy otwarciu nowego materiału.</summary>
-    private async Task StartTranscriptionForCurrentMediaAsync()
+    /// <param name="allowLive">
+    /// False, gdy napisy zostały już przygotowane offline — wtedy nie uruchamiamy
+    /// drugiej transkrypcji na żywo, żeby odtwarzanie pozostało lekkie.
+    /// </param>
+    private async Task StartTranscriptionForCurrentMediaAsync(bool allowLive = true)
     {
         _transcriptionAudioSuppressed = true;
         try
@@ -649,7 +653,7 @@ public sealed partial class MainViewModel
             _transcriptionAudioSuppressed = false;
         }
 
-        if (!_liveTranscriptionEnabled) return;
+        if (!allowLive || !_liveTranscriptionEnabled) return;
         await StartLiveTranscriptionAsync();
     }
 

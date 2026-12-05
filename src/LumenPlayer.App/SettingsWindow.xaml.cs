@@ -28,7 +28,11 @@ public partial class SettingsWindow : Window
             AppearanceTheme = services.Settings.AppearanceTheme,
             AccentColor = services.Settings.AccentColor,
             AccentSoftPercent = services.Settings.AccentSoftPercent,
-            UiCornerRadius = services.Settings.UiCornerRadius
+            UiCornerRadius = services.Settings.UiCornerRadius,
+            UiFontFamily = services.Settings.UiFontFamily,
+            UiFontSize = services.Settings.UiFontSize,
+            UiFontBold = services.Settings.UiFontBold,
+            UiFontItalic = services.Settings.UiFontItalic
         };
         VersionText.Text = $"{AppInfo.Name} {AppInfo.VersionDisplay}";
         EnginePathText.Text = _services.MpvPath ?? "Nie znaleziono mpv.exe";
@@ -56,7 +60,15 @@ public partial class SettingsWindow : Window
     {
         if (!_appearanceReady) return;
         var theme = _model.SelectedTheme ?? ThemeCatalog.All[0];
-        ThemeService.Apply(theme, accentOverride ?? _model.AccentColor, _model.AccentSoftPercent, _model.UiCornerRadius);
+        ThemeService.Apply(
+            theme,
+            accentOverride ?? _model.AccentColor,
+            _model.AccentSoftPercent,
+            _model.UiCornerRadius,
+            _model.UiFontFamily,
+            _model.UiFontSize,
+            _model.UiFontBold,
+            _model.UiFontItalic);
     }
 
     private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -89,6 +101,42 @@ public partial class SettingsWindow : Window
         _model.AccentColor = hex;
         AccentBox.Text = hex;
         PreviewAppearance(hex);
+    }
+
+    private void OpenAccentPicker_Click(object sender, RoutedEventArgs e)
+    {
+        AccentPickerPopup.IsOpen = true;
+    }
+
+    private void CloseAccentPicker_Click(object sender, RoutedEventArgs e)
+    {
+        AccentPickerPopup.IsOpen = false;
+    }
+
+    private void AccentHsvSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_appearanceReady) return;
+        _model.SetAccentFromHsv(AccentHueSlider.Value, AccentSaturationSlider.Value, AccentValueSlider.Value);
+        AccentBox.Text = _model.AccentColor;
+        PreviewAppearance(_model.AccentColor);
+    }
+
+    private void FontFamilyCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_appearanceReady) return;
+        PreviewAppearance();
+    }
+
+    private void UiFontSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!_appearanceReady) return;
+        PreviewAppearance();
+    }
+
+    private void FontStyleCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_appearanceReady) return;
+        PreviewAppearance();
     }
 
     private void RevertAppearance()
@@ -252,8 +300,15 @@ public partial class SettingsWindow : Window
             }
         }
 
-        ThemeService.Apply(_model.SelectedTheme ?? ThemeCatalog.All[0], _model.AccentColor,
-            _model.AccentSoftPercent, _model.UiCornerRadius);
+        ThemeService.Apply(
+            _model.SelectedTheme ?? ThemeCatalog.All[0],
+            _model.AccentColor,
+            _model.AccentSoftPercent,
+            _model.UiCornerRadius,
+            _model.UiFontFamily,
+            _model.UiFontSize,
+            _model.UiFontBold,
+            _model.UiFontItalic);
         DialogResult = true;
     }
 

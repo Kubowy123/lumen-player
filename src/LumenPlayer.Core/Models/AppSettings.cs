@@ -51,6 +51,15 @@ public sealed class AppSettings
     public bool ShowAbMarkers { get; set; } = true;
     public bool HighlightAbLoopRegion { get; set; } = true;
 
+    // Czcionka interfejsu
+    public string UiFontFamily { get; set; } = "Segoe UI";
+    public double UiFontSize { get; set; } = 13;
+    public bool UiFontBold { get; set; }
+    public bool UiFontItalic { get; set; }
+
+    // Wstępna transkrypcja całego materiału przed odtwarzaniem
+    public bool PreTranscribeBeforePlayback { get; set; } = true;
+
     // Live Transcription (whisper.cpp + ffmpeg)
     public bool LiveTranscriptionEnabled { get; set; }
     public string TranscriptionModel { get; set; } = "ggml-base.bin";

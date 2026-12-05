@@ -134,6 +134,14 @@ public sealed class JsonSettingsService : ISettingsService
             settings.ScreenshotDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
         }
 
+        if (string.IsNullOrWhiteSpace(settings.UiFontFamily))
+        {
+            settings.UiFontFamily = "Segoe UI";
+        }
+
+        settings.UiFontFamily = settings.UiFontFamily.Trim();
+        settings.UiFontSize = Math.Clamp(settings.UiFontSize, 10, 18);
+
         if (settings.WindowWidth < 900) settings.WindowWidth = 1360;
         if (settings.WindowHeight < 560) settings.WindowHeight = 820;
         return settings;

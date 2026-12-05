@@ -211,6 +211,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         InitializePlaybackModeState();
         InitializeCommands();
         InitializeTranscription();
+        InitializePreTranscription();
     }
 
     public IReadOnlyList<string> StartupFiles { get; }
