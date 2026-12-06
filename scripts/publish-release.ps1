@@ -87,6 +87,11 @@ $version = [regex]::Match(
     '<Version>([^<]+)</Version>').Groups[1].Value
 if (-not $version) { throw 'Nie można odczytać wersji z LumenPlayer.App.csproj.' }
 
+$releaseNotesFile = Join-Path $root "docs\releases\$version.md"
+if (-not $Notes -and (Test-Path $releaseNotesFile)) {
+    $Notes = Get-Content $releaseNotesFile -Raw
+}
+
 $tag = "v$version"
 & $git rev-parse -q --verify "refs/tags/$tag" *> $null
 if ($LASTEXITCODE -eq 0) {
