@@ -249,7 +249,7 @@ public partial class MainWindow : Window
 
     private async void OpenSettingsWindow()
     {
-        var model = new SettingsViewModel(_services.Settings);
+        var model = new SettingsViewModel(_services.Settings, _services.Paths);
         var window = new SettingsWindow(model, _services) { Owner = this };
         if (window.ShowDialog() == true)
         {

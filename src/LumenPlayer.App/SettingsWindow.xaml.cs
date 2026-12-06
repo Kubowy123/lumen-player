@@ -32,7 +32,9 @@ public partial class SettingsWindow : Window
             UiFontFamily = services.Settings.UiFontFamily,
             UiFontSize = services.Settings.UiFontSize,
             UiFontBold = services.Settings.UiFontBold,
-            UiFontItalic = services.Settings.UiFontItalic
+            UiFontItalic = services.Settings.UiFontItalic,
+            UiIconBold = services.Settings.UiIconBold,
+            UiIconItalic = services.Settings.UiIconItalic
         };
         VersionText.Text = $"{AppInfo.Name} {AppInfo.VersionDisplay}";
         EnginePathText.Text = _services.MpvPath ?? "Nie znaleziono mpv.exe";
@@ -68,7 +70,9 @@ public partial class SettingsWindow : Window
             _model.UiFontFamily,
             _model.UiFontSize,
             _model.UiFontBold,
-            _model.UiFontItalic);
+            _model.UiFontItalic,
+            _model.UiIconBold,
+            _model.UiIconItalic);
     }
 
     private void ThemeCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -245,7 +249,13 @@ public partial class SettingsWindow : Window
         {
             _model.TranscriptionModelDirectory = dialog.FolderName;
             ModelsFolderBox.Text = dialog.FolderName;
+            _model.RefreshTranscriptionModels();
         }
+    }
+
+    private void RefreshModels_Click(object sender, RoutedEventArgs e)
+    {
+        _model.RefreshTranscriptionModels();
     }
 
     private void OpenDataFolder_Click(object sender, RoutedEventArgs e)
@@ -308,7 +318,9 @@ public partial class SettingsWindow : Window
             _model.UiFontFamily,
             _model.UiFontSize,
             _model.UiFontBold,
-            _model.UiFontItalic);
+            _model.UiFontItalic,
+            _model.UiIconBold,
+            _model.UiIconItalic);
         DialogResult = true;
     }
 

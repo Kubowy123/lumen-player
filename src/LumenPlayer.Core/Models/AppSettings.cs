@@ -16,7 +16,7 @@ public sealed class AppSettings
 
     // Zachowanie
     public bool ResumePlayback { get; set; } = true;
-    public bool AutoLoadSubtitles { get; set; } = true;
+    public bool AutoLoadSubtitles { get; set; }
     public bool RememberAudioTracks { get; set; } = true;
     public bool AutoPlayNext { get; set; } = true;
     public bool AlwaysOnTop { get; set; }
@@ -41,7 +41,7 @@ public sealed class AppSettings
     public string SubtitleColor { get; set; } = "#FFFFFFFF";
     public double SubtitlePosition { get; set; } = 95;
     public int SubtitleDelayMs { get; set; }
-    public bool SubtitlesVisible { get; set; } = true;
+    public bool SubtitlesVisible { get; set; }
 
     // Wygląd
     public string AppearanceTheme { get; set; } = "default";
@@ -56,9 +56,11 @@ public sealed class AppSettings
     public double UiFontSize { get; set; } = 13;
     public bool UiFontBold { get; set; }
     public bool UiFontItalic { get; set; }
+    public bool UiIconBold { get; set; }
+    public bool UiIconItalic { get; set; }
 
     // Wstępna transkrypcja całego materiału przed odtwarzaniem
-    public bool PreTranscribeBeforePlayback { get; set; } = true;
+    public bool PreTranscribeBeforePlayback { get; set; }
 
     // Live Transcription (whisper.cpp + ffmpeg)
     public bool LiveTranscriptionEnabled { get; set; }

@@ -43,7 +43,7 @@
                 <TabItem AutomationProperties.Name="Odtwarzanie">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                            <TextBlock Text="&#xE768;" FontFamily="{StaticResource App.IconFont}" FontWeight="{DynamicResource App.IconFontWeight}" FontStyle="{DynamicResource App.IconFontStyle}" FontSize="13"
                                        Margin="0,0,7,0" VerticalAlignment="Center"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                             <TextBlock Text="Odtwarzanie" FontSize="12.5" VerticalAlignment="Center"
@@ -99,7 +99,7 @@
                 <TabItem AutomationProperties.Name="Wygląd">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE790;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                            <TextBlock Text="&#xE790;" FontFamily="{StaticResource App.IconFont}" FontWeight="{DynamicResource App.IconFontWeight}" FontStyle="{DynamicResource App.IconFontStyle}" FontSize="13"
                                        Margin="0,0,7,0" VerticalAlignment="Center"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                             <TextBlock Text="Wygląd" FontSize="12.5" VerticalAlignment="Center"
@@ -310,6 +310,19 @@
                                                   Checked="FontStyleCheck_Click" Unchecked="FontStyleCheck_Click" />
                                     </StackPanel>
 
+                                    <TextBlock Text="Ikony" Style="{StaticResource MutedText}" Margin="0,0,0,4" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                        <CheckBox Content="Pogrubienie ikon" IsChecked="{Binding UiIconBold, Mode=TwoWay}"
+                                                  Margin="0,0,18,0" Checked="FontStyleCheck_Click" Unchecked="FontStyleCheck_Click" />
+                                        <CheckBox Content="Kursywa ikon" IsChecked="{Binding UiIconItalic, Mode=TwoWay}"
+                                                  Margin="0,0,18,0" Checked="FontStyleCheck_Click" Unchecked="FontStyleCheck_Click" />
+                                        <TextBlock Text="&#xE768;" FontFamily="{StaticResource App.IconFont}"
+                                                   FontWeight="{Binding UiIconWeight}" FontStyle="{Binding UiIconStyle}"
+                                                   FontSize="18" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Text="Ikony mają własny styl — zmiany czcionki tekstu nie zniekształcają glifów."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,8" />
+
                                     <Border Background="{DynamicResource App.Background}" CornerRadius="8"
                                             BorderBrush="{DynamicResource App.Border}" BorderThickness="1" Padding="12,9">
                                         <StackPanel>
@@ -416,7 +429,7 @@
                 <TabItem AutomationProperties.Name="Napisy">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                            <TextBlock Text="&#xE8D2;" FontFamily="{StaticResource App.IconFont}" FontWeight="{DynamicResource App.IconFontWeight}" FontStyle="{DynamicResource App.IconFontStyle}" FontSize="13"
                                        Margin="0,0,7,0" VerticalAlignment="Center"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                             <TextBlock Text="Napisy" FontSize="12.5" VerticalAlignment="Center"
@@ -510,7 +523,7 @@
                 <TabItem AutomationProperties.Name="Transkrypcja">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE720;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                            <TextBlock Text="&#xE720;" FontFamily="{StaticResource App.IconFont}" FontWeight="{DynamicResource App.IconFontWeight}" FontStyle="{DynamicResource App.IconFontStyle}" FontSize="13"
                                        Margin="0,0,7,0" VerticalAlignment="Center"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                             <TextBlock Text="Transkrypcja" FontSize="12.5" VerticalAlignment="Center"
@@ -519,12 +532,12 @@
                     </TabItem.Header>
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,0,6,0">
                         <StackPanel>
-                            <!-- Live Transcription -->
+                            <!-- Model i język (wspólne dla obu trybów) -->
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <StackPanel>
-                                    <TextBlock Text="Live Transcription" Style="{StaticResource SectionLabel}" />
-                                    <TextBlock Text="Modele whisper.cpp (pliki ggml-*.bin) są wczytywane z wybranego folderu. Domyślnie: %APPDATA%\LumenPlayer\models."
-                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,2,0,8" />
+                                    <TextBlock Text="Model i język" Style="{StaticResource SectionLabel}" />
+                                    <TextBlock Text="Te ustawienia są wspólne dla transkrypcji na żywo i napisów przygotowywanych przed odtwarzaniem."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="0,2,0,10" />
                                     <Grid Margin="0,0,0,8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="130" />
@@ -537,7 +550,43 @@
                                         <Button Grid.Column="2" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
                                                 Click="BrowseModelsFolder_Click" Content="Przeglądaj…" />
                                     </Grid>
-                                    <Grid Margin="0,0,0,8">
+                                    <Grid Margin="0,0,0,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Model" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Style="{StaticResource LumenComboBox}"
+                                                  ItemsSource="{Binding TranscriptionModels}"
+                                                  SelectedItem="{Binding SelectedTranscriptionModel, Mode=TwoWay}"
+                                                  DisplayMemberPath="Display" />
+                                        <Button Grid.Column="2" Style="{StaticResource BaseButton}" Margin="8,0,0,0"
+                                                Click="RefreshModels_Click" Content="Odśwież" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding TranscriptionModelHint}" Style="{StaticResource DimText}"
+                                               TextWrapping="Wrap" Margin="132,0,0,8" />
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Język" Style="{StaticResource MutedText}" VerticalAlignment="Center" />
+                                        <ComboBox Grid.Column="1" Style="{StaticResource LumenComboBox}"
+                                                  ItemsSource="{Binding TranscriptionLanguages}"
+                                                  SelectedItem="{Binding SelectedTranscriptionLanguage, Mode=TwoWay}"
+                                                  DisplayMemberPath="Display" />
+                                    </Grid>
+                                    <TextBlock Text="Modele whisper.cpp (pliki ggml-*.bin) są wczytywane z wybranego folderu. Domyślnie: %APPDATA%\LumenPlayer\models."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,9,0,0" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Wydajność (wspólna dla obu trybów) -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Wydajność transkrypcji" Style="{StaticResource SectionLabel}" />
+                                    <Grid Margin="0,3,0,8">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="130" />
                                             <ColumnDefinition Width="*" />
@@ -565,6 +614,17 @@
                                 </StackPanel>
                             </Border>
 
+                            <!-- Live Transcription -->
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                                <StackPanel>
+                                    <TextBlock Text="Live Transcription" Style="{StaticResource SectionLabel}" />
+                                    <CheckBox Content="Transkrybuj mowę na żywo"
+                                              IsChecked="{Binding LiveTranscriptionEnabled, Mode=TwoWay}" Margin="0,3,0,6" />
+                                    <TextBlock Text="Osobna ścieżka napisów tworzona podczas odtwarzania. Korzysta z modelu, języka i wydajności ustawionych powyżej."
+                                               Style="{StaticResource DimText}" TextWrapping="Wrap" Margin="2,0,0,0" />
+                                </StackPanel>
+                            </Border>
+
                             <!-- Wstępna transkrypcja -->
                             <Border Style="{StaticResource Card}" Margin="0,0,0,12">
                                 <StackPanel>
@@ -585,7 +645,7 @@
                 <TabItem AutomationProperties.Name="Skróty">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE765;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                            <TextBlock Text="&#xE765;" FontFamily="{StaticResource App.IconFont}" FontWeight="{DynamicResource App.IconFontWeight}" FontStyle="{DynamicResource App.IconFontStyle}" FontSize="13"
                                        Margin="0,0,7,0" VerticalAlignment="Center"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                             <TextBlock Text="Skróty" FontSize="12.5" VerticalAlignment="Center"
@@ -643,7 +703,7 @@
                 <TabItem AutomationProperties.Name="O aplikacji">
                     <TabItem.Header>
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource App.IconFont}" FontSize="13"
+                            <TextBlock Text="&#xE946;" FontFamily="{StaticResource App.IconFont}" FontWeight="{DynamicResource App.IconFontWeight}" FontStyle="{DynamicResource App.IconFontStyle}" FontSize="13"
                                        Margin="0,0,7,0" VerticalAlignment="Center"
                                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=TabItem}}" />
                             <TextBlock Text="O aplikacji" FontSize="12.5" VerticalAlignment="Center"
@@ -663,7 +723,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="Wersja" Style="{StaticResource SectionLabel}" />
-                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.2.1" Style="{StaticResource ValueText}" />
+                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.2.2" Style="{StaticResource ValueText}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="Silnik" Style="{StaticResource SectionLabel}" />

@@ -28,7 +28,11 @@ public sealed class AppearanceSettingsTests
         Assert.InRange(settings.UiFontSize, 10, 18);
         Assert.False(settings.UiFontBold);
         Assert.False(settings.UiFontItalic);
-        Assert.True(settings.PreTranscribeBeforePlayback);
+        Assert.False(settings.UiIconBold);
+        Assert.False(settings.UiIconItalic);
+        Assert.False(settings.AutoLoadSubtitles);
+        Assert.False(settings.SubtitlesVisible);
+        Assert.False(settings.PreTranscribeBeforePlayback);
     }
 
     [Fact]
@@ -46,6 +50,8 @@ public sealed class AppearanceSettingsTests
             UiFontSize = 15,
             UiFontBold = true,
             UiFontItalic = true,
+            UiIconBold = true,
+            UiIconItalic = true,
             PreTranscribeBeforePlayback = false
         };
 
@@ -63,6 +69,8 @@ public sealed class AppearanceSettingsTests
         Assert.Equal(15, copy.UiFontSize);
         Assert.True(copy.UiFontBold);
         Assert.True(copy.UiFontItalic);
+        Assert.True(copy.UiIconBold);
+        Assert.True(copy.UiIconItalic);
         Assert.False(copy.PreTranscribeBeforePlayback);
     }
 
@@ -80,6 +88,8 @@ public sealed class AppearanceSettingsTests
         Assert.True(settings.ShowAbMarkers);
         Assert.Equal("Segoe UI", settings.UiFontFamily);
         Assert.Equal(13, settings.UiFontSize);
-        Assert.True(settings.PreTranscribeBeforePlayback);
+        Assert.False(settings.PreTranscribeBeforePlayback);
+        Assert.False(settings.AutoLoadSubtitles);
+        Assert.False(settings.SubtitlesVisible);
     }
 }

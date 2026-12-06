@@ -4,6 +4,8 @@ using System.Windows.Media;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Helpers;
 using LumenPlayer.Core.Models;
+using LumenPlayer.Core.Services;
+using LumenPlayer.Core.Transcription;
 
 namespace LumenPlayer.App.ViewModels;
 
@@ -131,8 +133,11 @@ public static class FontFamilyCatalog
 
 public sealed class SettingsViewModel : ObservableObject
 {
-    public SettingsViewModel(AppSettings source)
+    private readonly AppPaths _paths;
+
+    public SettingsViewModel(AppSettings source, AppPaths paths)
     {
+        _paths = paths;
         ResumePlayback = source.ResumePlayback;
         AutoPlayNext = source.AutoPlayNext;
         RememberAudioTracks = source.RememberAudioTracks;
@@ -162,15 +167,20 @@ public sealed class SettingsViewModel : ObservableObject
         _uiFontSize = Math.Clamp(source.UiFontSize, 10, 18);
         _uiFontBold = source.UiFontBold;
         _uiFontItalic = source.UiFontItalic;
+        _uiIconBold = source.UiIconBold;
+        _uiIconItalic = source.UiIconItalic;
         SyncHsvFromHex(_accentColor);
 
         PreTranscribeBeforePlayback = source.PreTranscribeBeforePlayback;
+        LiveTranscriptionEnabled = source.LiveTranscriptionEnabled;
 
         TranscriptionModelDirectory = source.TranscriptionModelDirectory;
         TranscriptionThreads = source.TranscriptionThreads;
         SelectedTranscriptionPriority =
             PriorityOptions.FirstOrDefault(o => string.Equals(o.Value, source.TranscriptionPriority, StringComparison.OrdinalIgnoreCase))
             ?? PriorityOptions[0];
+        _selectedTranscriptionLanguage = TranscriptionLanguageCatalog.Find(source.TranscriptionLanguage);
+        RefreshTranscriptionModels(source.TranscriptionModel);
 
         foreach (var definition in ShortcutActions.All)
         {
@@ -408,6 +418,35 @@ public sealed class SettingsViewModel : ObservableObject
     public FontWeight UiFontWeight => UiFontBold ? FontWeights.Bold : FontWeights.Normal;
     public FontStyle UiFontStyle => UiFontItalic ? FontStyles.Italic : FontStyles.Normal;
 
+    private bool _uiIconBold;
+    public bool UiIconBold
+    {
+        get => _uiIconBold;
+        set
+        {
+            if (SetProperty(ref _uiIconBold, value))
+            {
+                OnPropertyChanged(nameof(UiIconWeight));
+            }
+        }
+    }
+
+    private bool _uiIconItalic;
+    public bool UiIconItalic
+    {
+        get => _uiIconItalic;
+        set
+        {
+            if (SetProperty(ref _uiIconItalic, value))
+            {
+                OnPropertyChanged(nameof(UiIconStyle));
+            }
+        }
+    }
+
+    public FontWeight UiIconWeight => UiIconBold ? FontWeights.Bold : FontWeights.Normal;
+    public FontStyle UiIconStyle => UiIconItalic ? FontStyles.Italic : FontStyles.Normal;
+
     public FontFamily UiFontPreviewFamily
     {
         get
@@ -426,6 +465,92 @@ public sealed class SettingsViewModel : ObservableObject
     public IReadOnlyList<string> FontFamilies => FontFamilyCatalog.All;
 
     public bool PreTranscribeBeforePlayback { get; set; }
+    public bool LiveTranscriptionEnabled { get; set; }
+
+    // ---------------- Wspólne ustawienia transkrypcji ----------------
+
+    private TranscriptionLanguage _selectedTranscriptionLanguage = TranscriptionLanguageCatalog.All[0];
+    public TranscriptionLanguage SelectedTranscriptionLanguage
+    {
+        get => _selectedTranscriptionLanguage;
+        set
+        {
+            if (value is not null) SetProperty(ref _selectedTranscriptionLanguage, value);
+        }
+    }
+
+    public IReadOnlyList<TranscriptionLanguage> TranscriptionLanguages => TranscriptionLanguageCatalog.All;
+
+    public ObservableCollection<TranscriptionModelInfo> TranscriptionModels { get; } = [];
+
+    private TranscriptionModelInfo? _selectedTranscriptionModel;
+    public TranscriptionModelInfo? SelectedTranscriptionModel
+    {
+        get => _selectedTranscriptionModel;
+        set
+        {
+            if (!SetProperty(ref _selectedTranscriptionModel, value)) return;
+            UpdateTranscriptionModelHint();
+        }
+    }
+
+    private string _transcriptionModelHint = string.Empty;
+    public string TranscriptionModelHint
+    {
+        get => _transcriptionModelHint;
+        private set => SetProperty(ref _transcriptionModelHint, value);
+    }
+
+    public string ResolvedModelsDirectory => _paths.ResolveModelsDirectory(TranscriptionModelDirectory);
+
+    public void RefreshTranscriptionModels(string? preferredFileName = null)
+    {
+        IReadOnlyList<TranscriptionModelInfo> models;
+        try
+        {
+            models = TranscriptionModelCatalog.Discover(ResolvedModelsDirectory, _paths.BundledModelsDirectory);
+        }
+        catch
+        {
+            models = [];
+        }
+
+        TranscriptionModels.Clear();
+        foreach (var model in models)
+        {
+            TranscriptionModels.Add(model);
+        }
+
+        var preferred = preferredFileName
+            ?? _selectedTranscriptionModel?.FileName
+            ?? string.Empty;
+        _selectedTranscriptionModel =
+            TranscriptionModels.FirstOrDefault(m => m.IsInstalled &&
+                                                    string.Equals(m.FileName, preferred, StringComparison.OrdinalIgnoreCase))
+            ?? TranscriptionModels.FirstOrDefault(m => m.IsInstalled)
+            ?? TranscriptionModels.FirstOrDefault(m => string.Equals(m.FileName, preferred, StringComparison.OrdinalIgnoreCase))
+            ?? TranscriptionModels.FirstOrDefault();
+
+        OnPropertyChanged(nameof(SelectedTranscriptionModel));
+        OnPropertyChanged(nameof(ResolvedModelsDirectory));
+        UpdateTranscriptionModelHint();
+    }
+
+    private void UpdateTranscriptionModelHint()
+    {
+        var model = _selectedTranscriptionModel;
+        if (model is null)
+        {
+            TranscriptionModelHint = $"Brak modeli whisper w folderze: {ResolvedModelsDirectory}";
+            return;
+        }
+
+        TranscriptionModelHint = model.IsInstalled
+            ? $"{model.Name} · {TranscriptionModelInfo.FormatSize(model.SizeBytes)} · gotowy"
+            : model.DownloadUrl is null
+                ? $"Brak pliku modelu: {model.FileName}"
+                : $"Model {model.Name} nie jest pobrany ({model.SizeText}).";
+    }
 
     public IReadOnlyList<ThemeOption> ThemeOptions => ThemeCatalog.All;
 
@@ -540,7 +665,12 @@ public sealed class SettingsViewModel : ObservableObject
         target.UiFontSize = Math.Clamp(UiFontSize, 10, 18);
         target.UiFontBold = UiFontBold;
         target.UiFontItalic = UiFontItalic;
+        target.UiIconBold = UiIconBold;
+        target.UiIconItalic = UiIconItalic;
         target.PreTranscribeBeforePlayback = PreTranscribeBeforePlayback;
+        target.LiveTranscriptionEnabled = LiveTranscriptionEnabled;
+        target.TranscriptionModel = SelectedTranscriptionModel?.FileName ?? target.TranscriptionModel;
+        target.TranscriptionLanguage = SelectedTranscriptionLanguage?.Code ?? "auto";
         target.TranscriptionModelDirectory = TranscriptionModelDirectory ?? string.Empty;
         target.TranscriptionThreads = Math.Clamp(TranscriptionThreads, 0, 16);
         target.TranscriptionPriority = SelectedTranscriptionPriority.Value;

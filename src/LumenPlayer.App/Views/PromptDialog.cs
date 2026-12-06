@@ -75,6 +75,12 @@ public static class PromptDialog
             FontFamily = window.Resources.Contains("App.IconFont")
                 ? (FontFamily)window.Resources["App.IconFont"]
                 : new FontFamily("Segoe MDL2 Assets"),
+            FontWeight = window.Resources.Contains("App.IconFontWeight")
+                ? (FontWeight)window.Resources["App.IconFontWeight"]
+                : FontWeights.Normal,
+            FontStyle = window.Resources.Contains("App.IconFontStyle")
+                ? (FontStyle)window.Resources["App.IconFontStyle"]
+                : FontStyles.Normal,
             FontSize = 10,
             Width = 34,
             Height = 28,

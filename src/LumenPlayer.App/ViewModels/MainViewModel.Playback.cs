@@ -6,6 +6,7 @@ using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
+using LumenPlayer.Core.Transcription;
 using LumenPlayer.Engine.Mpv;
 using Microsoft.Win32;
 
@@ -1434,7 +1435,14 @@ public sealed partial class MainViewModel
         }
 
         RefreshTranscriptionModels(Settings.TranscriptionModel);
-        if (_liveTranscriptionEnabled && _transcription?.IsRunning == true)
+        _selectedTranscriptionLanguage = TranscriptionLanguageCatalog.Find(Settings.TranscriptionLanguage);
+        OnPropertyChanged(nameof(SelectedTranscriptionLanguage));
+
+        if (_liveTranscriptionEnabled != Settings.LiveTranscriptionEnabled)
+        {
+            LiveTranscriptionEnabled = Settings.LiveTranscriptionEnabled;
+        }
+        else if (_liveTranscriptionEnabled && _transcription?.IsRunning == true)
         {
             await StartLiveTranscriptionAsync();
         }

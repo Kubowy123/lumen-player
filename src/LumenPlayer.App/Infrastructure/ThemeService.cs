@@ -105,7 +105,9 @@ public static class ThemeService
             settings.UiFontFamily,
             settings.UiFontSize,
             settings.UiFontBold,
-            settings.UiFontItalic);
+            settings.UiFontItalic,
+            settings.UiIconBold,
+            settings.UiIconItalic);
 
     public static void Apply(ThemeOption theme, string? accent, int softPercent, double cornerRadius) =>
         Apply(theme.Key, accent, softPercent, cornerRadius, null, 13, false, false);
@@ -118,8 +120,10 @@ public static class ThemeService
         string? fontFamily,
         double fontSize,
         bool bold,
-        bool italic) =>
-        Apply(theme.Key, accent, softPercent, cornerRadius, fontFamily, fontSize, bold, italic);
+        bool italic,
+        bool iconBold = false,
+        bool iconItalic = false) =>
+        Apply(theme.Key, accent, softPercent, cornerRadius, fontFamily, fontSize, bold, italic, iconBold, iconItalic);
 
     public static void Apply(
         string? themeKey,
@@ -129,14 +133,16 @@ public static class ThemeService
         string? fontFamily = null,
         double fontSize = 13,
         bool bold = false,
-        bool italic = false)
+        bool italic = false,
+        bool iconBold = false,
+        bool iconItalic = false)
     {
         var app = Application.Current;
         if (app is null) return;
         if (!app.Dispatcher.CheckAccess())
         {
             app.Dispatcher.Invoke(() =>
-                Apply(themeKey, accent, softPercent, cornerRadius, fontFamily, fontSize, bold, italic));
+                Apply(themeKey, accent, softPercent, cornerRadius, fontFamily, fontSize, bold, italic, iconBold, iconItalic));
             return;
         }
 
@@ -163,7 +169,7 @@ public static class ThemeService
         app.Resources["App.ControlCornerRadius"] = new CornerRadius(corner);
         app.Resources["App.CardCornerRadius"] = new CornerRadius(Math.Min(18, corner + 2));
 
-        ApplyFont(app, fontFamily, fontSize, bold, italic);
+        ApplyFont(app, fontFamily, fontSize, bold, italic, iconBold, iconItalic);
     }
 
     private static void ApplyFont(
@@ -171,7 +177,9 @@ public static class ThemeService
         string? fontFamily,
         double fontSize,
         bool bold,
-        bool italic)
+        bool italic,
+        bool iconBold,
+        bool iconItalic)
     {
         var familyName = NormalizeFontFamily(fontFamily);
         var size = Math.Clamp(fontSize, 10, 18);
@@ -199,6 +207,10 @@ public static class ThemeService
         app.Resources["App.FontSizeHeading"] = Math.Round(18 * scale, 1);
         app.Resources["App.FontWeight"] = bold ? FontWeights.Bold : FontWeights.Normal;
         app.Resources["App.FontStyle"] = italic ? FontStyles.Italic : FontStyles.Normal;
+
+        // Ikony mają własny styl, aby kursywa/pogrubienie tekstu nie deformowały glifów.
+        app.Resources["App.IconFontWeight"] = iconBold ? FontWeights.Bold : FontWeights.Normal;
+        app.Resources["App.IconFontStyle"] = iconItalic ? FontStyles.Italic : FontStyles.Normal;
     }
 
     public static string NormalizeFontFamily(string? family)
