@@ -65,9 +65,11 @@ if (-not $git) { throw 'Nie znaleziono git.exe.' }
 if (-not $dotnet) { throw 'Nie znaleziono dotnet.exe. Zainstaluj .NET SDK 10.' }
 if (-not $gh) { throw 'Nie znaleziono gh.exe. Zainstaluj GitHub CLI i uruchom `gh auth login`.' }
 
-& $gh auth status *> $null
-if ($LASTEXITCODE -ne 0) {
-    throw 'Nie jesteś zalogowany do GitHub CLI. Uruchom `gh auth login` i spróbuj ponownie.'
+if (-not $DryRun) {
+    & $gh auth status *> $null
+    if ($LASTEXITCODE -ne 0) {
+        throw 'Nie jesteś zalogowany do GitHub CLI. Uruchom `gh auth login` i spróbuj ponownie.'
+    }
 }
 
 $branch = (& $git rev-parse --abbrev-ref HEAD).Trim()
