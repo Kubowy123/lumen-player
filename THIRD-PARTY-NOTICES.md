@@ -1,7 +1,12 @@
 # Third-party notices
 
 Lumen Player korzysta z następujących komponentów zewnętrznych. Komponenty nie są
-objęte licencją projektu — obowiązują ich własne warunki.
+objęte licencją projektu (MIT) — obowiązują ich własne warunki.
+
+Instalator Lumen Playera dołącza mpv, FFmpeg, whisper.cpp oraz model
+`ggml-base`. Binaria nie są przechowywane w repozytorium, ale są rozpowszechniane
+razem z instalatorem, dlatego ich licencje i informacje o źródle dotyczą również
+gotowego wydania.
 
 ## mpv
 

@@ -1,0 +1,70 @@
+# Historia zmian
+
+Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.2.2` = rok 2026, druga aktualizacja, druga poprawka).
+Wcześniejsze wydania używały schematu `1.x.y`.
+
+## 26.2.2
+
+- Model i język transkrypcji są wspólnym ustawieniem dla Live Transcription
+  i napisów przygotowywanych przed odtwarzaniem.
+- W panelu bocznym i w Ustawieniach wydzielono kartę **Model i język**;
+  wydajność, Live Transcription i napisy przed odtwarzaniem mają osobne karty.
+- Po świeżej instalacji napisy, automatyczne wczytywanie napisów
+  i przygotowywanie napisów przed odtwarzaniem są domyślnie wyłączone.
+  Zapisane ustawienia użytkownika nie są nadpisywane.
+- Ikony mają własny styl (pogrubienie/kursywa), niezależny od czcionki tekstu.
+
+## 26.2.1
+
+- Wizualny wybór koloru akcentu (HSV) z podglądem na żywo.
+- Przygotowywanie napisów z całego materiału przed odtwarzaniem, z możliwością
+  anulowania i pamięcią gotowych napisów.
+- Wybór czcionki interfejsu: rodzina, rozmiar, pogrubienie i kursywa.
+- Etykiety A/B nad linią czasu i pasek przygotowania napisów.
+
+## 26.2.0
+
+- Motywy kolorystyczne, kolor akcentu, zaokrąglenia i podgląd wyglądu.
+- Znaczniki pętli A-B na linii czasu.
+- Napisy dla wybranej ścieżki audio.
+
+## 26.1.6
+
+- Skróty literowe (A/B/C, V, M itd.) i klik-to-seek na linii czasu.
+- Otwieranie wielu plików jednocześnie.
+- Dalsze poprawki napisów Live Transcription.
+
+## 26.1.5
+
+- Działający przycisk zrzutu ekranu (wcześniej tylko skrót F12).
+- Wskaźnik CPU/RAM pokazuje łączne zużycie Lumen Playera, mpv i transkrypcji.
+
+## 26.1.4
+
+- „Odtwórz” po końcu materiału wznawia odtwarzanie, także po restarcie
+  i z historii.
+- Przewijanie po końcu materiału startuje od wybranego punktu.
+- Poprawiona ikona zamykania Ustawień.
+
+## 26.1.3
+
+- Nowa numeracja wydań: `ROK.UPDATE.FIX`.
+- Odtwarzanie od początku po zakończeniu materiału.
+- Poprawki przewijania, historii i etykiety instalatora.
+
+## 1.1.2
+
+- Kursor w polu wyszukiwania playlisty nie nachodzi na podpowiedź.
+
+## 1.1.1
+
+- Poprawka zamykania instalatora.
+- Przycisk czyszczenia pętli A-B.
+
+## 1.1.0
+
+- Live Transcription z whisper.cpp.
+
+## 1.0.0
+
+- Pierwsze wydanie: odtwarzacz, playlisty i biblioteka.

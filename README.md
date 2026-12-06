@@ -1,21 +1,73 @@
 # Lumen Player
 
-Zaawansowany odtwarzacz multimedialny dla Windows zbudowany w C# / .NET 10 / WPF,
-wykorzystujący silnik **mpv** (osobny proces + JSON IPC) oraz FFmpeg wbudowany w mpv.
+Lumen Player to odtwarzacz multimedialny dla Windows zbudowany w C# / .NET 10 /
+WPF, wykorzystujący silnik **mpv** (osobny proces + JSON IPC) oraz FFmpeg.
+Interfejs jest po polsku, a wszystkie funkcje działają lokalnie — bez chmury
+i bez wysyłania materiałów do sieci.
 
-> Status: projekt w aktywnym rozwoju. Pełna dokumentacja, instrukcja budowania i lista
-> funkcji znajdują się w tym pliku i będą aktualizowane wraz z kolejnymi commitami.
+> **Wersja 26.2.2** · Windows 10/11 x64 · C# / .NET 10 / WPF · mpv
+>
+> Status: projekt w aktywnym rozwoju. Historia wydań: [CHANGELOG.md](CHANGELOG.md).
+
+![Panel boczny Lumen Playera](docs/screenshots/main-window.png)
+
+## Najważniejsze funkcje
+
+- Odtwarzanie popularnych formatów wideo i audio przez mpv.
+- Playlisty, biblioteka, import M3U/M3U8 i historia odtwarzania.
+- Napisy wbudowane oraz pliki SRT/VTT, dopasowywanie po nazwie pliku.
+- **Live Transcription** — lokalna transkrypcja mowy z wybranej ścieżki audio.
+- **Napisy przed odtwarzaniem** — jednorazowa analiza całego materiału z cache.
+- Wspólny wybór modelu i języka dla obu trybów transkrypcji.
+- Equalizer, opóźnienie dźwięku i napisów, regulacja obrazu, zoom i proporcje.
+- Pętla A-B ze znacznikami na linii czasu.
+- Zrzuty ekranu, mini player, tryb zawsze na wierzchu i pełny ekran.
+- Motywy, kolor akcentu, czcionka interfejsu i osobny styl ikon.
+- Konfigurowalne skróty klawiszowe.
+- Instalator self-contained: nie wymaga .NET Runtime ani uprawnień administratora.
+
+## Pobieranie
+
+Najnowszy instalator znajduje się w [zakładce Releases](../../releases/latest).
+Plik ma postać:
+
+```text
+LumenPlayer-26.2.2-<etykieta>-Setup.exe
+```
+
+Obok instalatora publikowany jest `SHA256.txt` z sumą kontrolną. Instalator:
+
+- instaluje aplikację dla bieżącego użytkownika w
+  `%LOCALAPPDATA%\Programs\Lumen Player`,
+- dołącza mpv, FFmpeg, whisper.cpp i model `ggml-base`,
+- tworzy skróty w menu Start i na pulpicie,
+- rejestruje Lumen Player w „Otwórz za pomocą” i w Aplikacjach domyślnych,
+- rejestruje podgląd miniatur wideo w Eksploratorze,
+- dodaje wpis w „Aplikacje i funkcje”.
+
+Instalator nie jest podpisany certyfikatem — SmartScreen może pokazać
+ostrzeżenie (Więcej informacji → Uruchom mimo to).
+
+Tryb cichy:
+
+```powershell
+LumenPlayer-26.2.2-<etykieta>-Setup.exe /S /DIR="D:\Apps\Lumen Player"
+```
+
+Log instalacji: `%TEMP%\LumenPlayer-Setup.log`.
 
 ## Wymagania
 
-- Windows 10/11 x64
-- .NET SDK 10.0 (do budowania). Zainstalowana aplikacja jest **self-contained**
-  i nie wymaga .NET Runtime.
-- mpv x86_64 — pobierany skryptem `scripts/fetch-mpv.ps1` do `runtime/mpv/`
-- Opcjonalnie, dla Live Transcription: `ffmpeg.exe` w `runtime/ffmpeg/` (lub `tools/ffmpeg.exe`)
-  oraz proces roboczy whisper.cpp i model `ggml-*.bin` — patrz sekcja poniżej
+- Windows 10/11 x64.
+- .NET SDK 10.0.404 lub nowszy w tej samej rodzinie (`global.json`) — tylko
+  do budowania ze źródeł. Zainstalowana aplikacja jest self-contained.
+- mpv x86_64 — pobierany skryptem `scripts/fetch-mpv.ps1` do `runtime/mpv/`.
+- Opcjonalnie, dla transkrypcji: `ffmpeg.exe` w `runtime/ffmpeg/` oraz
+  zbudowany proces `lumen-whisper.exe` i model `ggml-*.bin`.
 
 ## Szybki start
+
+Po sklonowaniu repozytorium:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\fetch-mpv.ps1
@@ -23,116 +75,68 @@ dotnet build .\LumenPlayer.sln
 dotnet run --project .\src\LumenPlayer.App
 ```
 
-## Instalator
-
-Jednoplikowy instalator buduje się lokalnie:
+## Budowanie instalatora
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -Label poprawki-zrzutu-ekranu-i-cpu
+powershell -ExecutionPolicy Bypass -File .\scripts\build-installer.ps1 -Label opis-zmian
 ```
 
-Wynik: `dist\LumenPlayer-26.1.5-poprawki-zrzutu-ekranu-i-cpu-Setup.exe` (SHA-256 w `dist\SHA256.txt`).
-Parametr `-Label` dodaje do nazwy pliku krótki opis zmian; bez niego powstaje
-`LumenPlayer-<wersja>-Setup.exe`. Wersja w aplikacji i instalatorze to zawsze
-samo `26.1.5` (opis występuje wyłącznie w nazwie pliku).
-Instalator jest self-contained (`win-x64`) i zawiera mpv, FFmpeg, whisper.cpp
-oraz model `ggml-base`, więc po instalacji nie wymaga .NET Runtime ani
-pobierania zależności. Instalacja odbywa się dla bieżącego użytkownika
-(`%LOCALAPPDATA%\Programs\Lumen Player`) i nie wymaga uprawnień administratora.
+Wynik: `dist\LumenPlayer-<wersja>-<etykieta>-Setup.exe` oraz wpis w
+`dist\SHA256.txt`. Parametr `-Label` jest opcjonalny; bez niego powstaje
+`LumenPlayer-<wersja>-Setup.exe`. Etykieta może zawierać tylko litery, cyfry,
+kropkę, podkreślenie i myślnik.
 
-Instalator:
+Wersjonowanie: **ROK.UPDATE.FIX** (np. `26.2.2` = rok 2026, druga aktualizacja,
+druga poprawka). Opis zmian występuje wyłącznie w nazwie instalatora i w
+[CHANGELOG.md](CHANGELOG.md); wersja w aplikacji pozostaje czysta.
 
-- rozpakowuje aplikację i komponenty (mpv, FFmpeg, whisper, model),
-- tworzy skróty w menu Start i na pulpicie,
-- rejestruje Lumen Player w oknie „Otwórz za pomocą” i w Ustawieniach →
-  Aplikacje domyślne,
-- rejestruje obsługę miniatur dla plików wideo — po ustawieniu Lumen Player
-  jako domyślnego odtwarzacza pliki `.mp4`, `.mkv` itp. pokazują w Eksploratorze
-  klatkę z filmu (podgląd) zamiast ikony aplikacji,
-- dodaje wpis w „Aplikacje i funkcje” wraz z odinstalowaniem.
+## Funkcje
 
-### Wersje
+### Odtwarzanie i obraz
 
-Numeracja: **ROK.UPDATE.FIX** (np. `26.1.5` = rok 2026, pierwsza aktualizacja, piąta poprawka).
-Wcześniejsze wydania używały schematu `1.x.y`:
+- Odtwarzanie wideo i audio przez mpv, sprzętowe dekodowanie gdy dostępne.
+- Play/pauza, przewijanie, następny/poprzedni plik, prędkość odtwarzania.
+- Korekcja obrazu: jasność, kontrast, nasycenie, gamma i ostrość.
+- Zoom, proporcje obrazu i deinterlacing.
+- Equalizer graficzny i regulacja opóźnienia dźwięku.
+- Pętla A-B z etykietami A/B na linii czasu.
+- Mini player, zawsze na wierzchu i pełny ekran.
 
-- **1.0.0** — pierwsze wydanie: odtwarzacz, playlisty i biblioteka.
-- **1.1.0** — Live Transcription (whisper.cpp).
-- **1.1.1** — poprawki instalatora (zamykanie okna) oraz przycisk czyszczenia pętli A-B.
-- **1.1.2** — kursor w polu wyszukiwania playlisty nie nachodzi już na podpowiedź.
-- **26.1.3** — nowa numeracja (ROK.UPDATE.FIX).
-- **26.1.4** — „Odtwórz” po końcu materiału wznawia odtwarzanie (także po restarcie i z historii), przewijanie po końcu startuje od wybranego punktu, naprawiona ikona zamykania Ustawień.
-- **26.1.5** — przycisk zrzutu ekranu działa (wcześniej tylko skrót F12), wskaźnik CPU/RAM pokazuje łączne zużycie Lumen Playera z mpv i transkrypcją.
+### Playlisty i biblioteka
 
-Tryb cichy: `LumenPlayer-26.1.5-poprawki-zrzutu-ekranu-i-cpu-Setup.exe /S /DIR="D:\Apps\Lumen Player"`.
-Log instalacji: `%TEMP%\LumenPlayer-Setup.log`. Instalator nie jest podpisany
-certyfikatem — SmartScreen może pokazać ostrzeżenie (Więcej informacji →
-Uruchom mimo to).
+- Playlisty zapisywane jako `.lumenplaylist`.
+- Biblioteka playlist w `%APPDATA%\LumenPlayer\playlists`.
+- Import M3U/M3U8 i odświeżanie playlist folderowych.
+- Historia pozycji odtwarzania wznawiana po ponownym wczytaniu playlisty.
+- Ostatnio odtwarzane materiały i szybkie przełączanie playlist.
 
-### Miniatury i domyślny odtwarzacz
+### Napisy
 
-Windows 10/11 blokuje bezinteraktywne ustawianie domyślnej aplikacji (ochrona
-`UserChoice`), dlatego instalator rejestruje Lumen Player w systemie, a domyślny
-odtwarzacz wybiera się w Ustawieniach — przycisk „Ustaw domyślne aplikacje” na
-końcu instalacji otwiera właściwą stronę. Po wybraniu Lumen Player pliki
-`.mp4`, `.m4v`, `.mov`, `.mkv`, `.webm`, `.avi` itd. otrzymują miniaturę
-z pierwszej klatki.
+- Napisy wbudowane w plik oraz zewnętrzne SRT/VTT.
+- Automatyczne dopasowywanie napisów po nazwie materiału.
+- Wybór ścieżki napisów, rozmiar, położenie, kolor i opóźnienie.
+- Osobna ścieżka napisów dla Live Transcription.
+- Zapis transkrypcji do SRT, VTT i TXT.
 
-Miniatury korzystają z kodeków dostępnych w Windows: H.264/AVC jest wbudowany,
-HEVC wymaga rozszerzenia „HEVC Video Extensions”, a Windows N — pakietu Media
-Feature Pack. Dla formatów bez odpowiedniego kodeka Eksplorator pokaże ikonę
-aplikacji.
+### Transkrypcja
 
-### Odinstalowanie
+Dwa tryby korzystające z tego samego modelu, języka i ścieżki audio:
 
-Panel sterowania → Aplikacje → Lumen Player, albo
-`LumenPlayer.exe --uninstall` (tryb cichy: `--uninstall --silent`).
-Ustawienia, historia i pobrane modele w `%APPDATA%\LumenPlayer` są zachowywane.
+- **Live Transcription** — ciągła transkrypcja podczas odtwarzania.
+- **Napisy przed odtwarzaniem** — analiza całego materiału przed startem,
+  z możliwością anulowania i cache (`<nazwa>.<hash8>.pre.srt`).
 
+Silnik: whisper.cpp uruchamiany jako osobny proces `lumen-whisper.exe`,
+obliczenia na CPU. Audio jest dekodowane przez `ffmpeg.exe` do 16 kHz mono.
+Transkrybowany jest wyłącznie materiał — bez mikrofonu i dźwięku systemowego.
 
-## Playlisty
+Wybór modelu i języka jest wspólny dla obu trybów. Domyślnie po instalacji
+napisy, automatyczne wczytywanie napisów i przygotowywanie napisów przed
+odtwarzaniem są **wyłączone**. Zmiany użytkownika są zapamiętywane.
 
-Panel playlisty pozwala szybko przełączać się między zapisanymi listami oraz
-odświeżać playlisty utworzone z folderów:
+![Ustawienia transkrypcji](docs/screenshots/transcription-settings.png)
 
-- lista rozwijana u góry panelu przełącza playlisty z biblioteki
-  (`%APPDATA%\LumenPlayer\playlists`),
-- przycisk **Zapisz w bibliotece** dodaje bieżącą listę do biblioteki;
-  playlista utworzona od zera z folderu trafia tam automatycznie,
-- przycisk **Odśwież** ponownie skanuje foldery źródłowe: dodaje nowe pliki
-  multimedialne i usuwa pozycje, których pliki już nie istnieją,
-- pozycja odtwarzania każdego materiału jest zapisywana w historii (co kilka
-  sekund oraz przy zmianie/zatrzymaniu pliku). Po wczytaniu playlisty Lumen
-  wraca do ostatnio odtwarzanego materiału i miejsca, w którym przerwano,
-- przy starcie Lumen **nie wczytuje** automatycznie playlisty ani ostatniego
-  materiału. Dzieje się to dopiero po ręcznym wczytaniu playlisty. Zachowanie
-  można zmienić opcją „Przywracaj playlistę przy starcie” w Ustawieniach.
-
-Pliki biblioteki to zwykłe playlisty `.lumenplaylist` — można je kopiować,
-edytować lub otwierać ręcznie. Playlisty M3U/M3U8 są importowane do biblioteki;
-jeżeli wszystkie pozycje leżą w jednym folderze, folder ten staje się źródłem
-dla odświeżania.
-
-
-## Live Transcription
-
-Lokalna, ciągła transkrypcja mowy z odtwarzanego materiału. Tekst jest pokazywany
-jako **osobna ścieżka napisów „Live Transcription”** i nie zastępuje napisów
-wbudowanych w plik ani plików SRT/VTT użytkownika.
-
-- Silnik: whisper.cpp v1.9.5 uruchamiany jako osobny proces `lumen-whisper.exe`,
-  model wielojęzyczny `ggml-base` (domyślnie), obliczenia na CPU.
-- Audio: `ffmpeg.exe` dekoduje **wybraną ścieżkę dźwiękową materiału** do
-  16 kHz mono. Wybór ścieżki jest niezależny od miksu odtwarzania.
-- Transkrybowany jest wyłącznie materiał — bez mikrofonu i dźwięku systemowego.
-- Synchronizacja z pauzą, przewijaniem, prędkością i końcem pliku. Po seeku
-  nieaktualne bufory i spóźnione wyniki są odrzucane.
-- VAD, stabilne wyniki częściowe, deduplikacja, ograniczona kolejka i wskaźnik
-  opóźnienia. Transkrypcja działa poza wątkiem interfejsu, a jej błąd nie
-  zatrzymuje odtwarzacza.
-- Zapis transkrypcji do SRT, VTT i TXT z panelu Napisy.
-
-### Przygotowanie silnika i modelu
+#### Przygotowanie silnika i modelu
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\fetch-whisper.ps1 -Models base
@@ -140,21 +144,65 @@ powershell -ExecutionPolicy Bypass -File .\scripts\fetch-whisper.ps1 -Models bas
 
 Skrypt pobiera źródła whisper.cpp, buduje `lumen-whisper.exe` (wymaga git, cmake
 i kompilatora C/C++, np. MinGW lub MSVC) i zapisuje model w
-`%APPDATA%\LumenPlayer\models`. Model można też pobrać z poziomu panelu Napisy.
+`%APPDATA%\LumenPlayer\models`. Model można też pobrać z panelu Napisy.
 
-`ffmpeg.exe` nie jest pobierany automatycznie — umieść go w `runtime/ffmpeg/`
-lub `tools/ffmpeg.exe`. Build kopiuje `runtime/ffmpeg` i `runtime/whisper` obok
-aplikacji.
+`ffmpeg.exe` nie jest pobierany automatycznie — umieść go w `runtime/ffmpeg/`.
+Build kopiuje `runtime/ffmpeg` i `runtime/whisper` obok aplikacji.
 
-### Ograniczenia
+### Wygląd i interfejs
 
-- Rozpoznawanie działa na CPU — na starszych procesorach opóźnienie może rosnąć;
-  liczbę wątków i priorytet procesu można ustawić w oknie Ustawienia.
-- Jakość zależy od modelu (domyślny `base` to kompromis między szybkością
-  a dokładnością) oraz od jakości ścieżki dźwiękowej.
-- Pierwsze uruchomienie wczytuje model (kilka sekund), więc początek materiału
-  może nie mieć napisów.
-- Transkrypcja jest lokalna; żadne audio ani tekst nie są wysyłane do sieci.
+- Motywy kolorystyczne i kolor akcentu z wizualnym wyborem HSV.
+- Zaokrąglenie kontrolek i karty.
+- Czcionka interfejsu: rodzina, rozmiar, pogrubienie i kursywa.
+- **Osobny styl ikon** — pogrubienie i kursywa ikon nie zależą od stylu tekstu,
+  więc glify nie są zniekształcane.
+- Konfigurowalne skróty klawiszowe z wykrywaniem konfliktów.
+- Podgląd zmian wyglądu na żywo.
+
+![Ustawienia wyglądu](docs/screenshots/appearance-settings.png)
+
+## Skróty klawiszowe
+
+Pełną listę można zmienić w Ustawieniach → Skróty. Najważniejsze domyślne:
+
+| Akcja | Skrót |
+| --- | --- |
+| Otwórz plik | `Ctrl+O` |
+| Odtwórz / pauza | `Space` |
+| Zatrzymaj | `Ctrl+.` |
+| Następny / poprzedni plik | `Ctrl+→` / `Ctrl+←` |
+| Przewiń ±5 s | `→` / `←` |
+| Przewiń ±30 s | `Shift+→` / `Shift+←` |
+| Głośniej / ciszej | `↑` / `↓` |
+| Wycisz | `M` |
+| Pełny ekran | `F11` |
+| Mini player | `Ctrl+M` |
+| Zawsze na wierzchu | `Ctrl+T` |
+| Panel boczny | `Ctrl+B` |
+| Napisy | `V` |
+| Punkt A / B / wyczyść | `A` / `B` / `C` |
+| Zrzut ekranu | `F12` |
+| Ustawienia | `Ctrl+,` |
+
+## Prywatność i dane
+
+Lumen Player nie wysyła materiałów, audio ani transkrypcji do sieci.
+Transkrypcja działa lokalnie. Pobierany jest wyłącznie model whisper, jeśli
+użytkownik sam go wybierze.
+
+Dane aplikacji:
+
+| Ścieżka | Zawartość |
+| --- | --- |
+| `%APPDATA%\LumenPlayer\settings.json` | ustawienia |
+| `%APPDATA%\LumenPlayer\history.db` | historia odtwarzania |
+| `%APPDATA%\LumenPlayer\playlists` | biblioteka playlist |
+| `%APPDATA%\LumenPlayer\models` | modele whisper |
+| `%APPDATA%\LumenPlayer\transcription` | transkrypcje i cache |
+| `%APPDATA%\LumenPlayer\logs` | logi |
+| `%USERPROFILE%\Pictures\Lumen Player` | domyślny folder zrzutów ekranu |
+
+Odinstalowanie aplikacji zachowuje dane w `%APPDATA%\LumenPlayer`.
 
 ## Testy
 
@@ -162,8 +210,35 @@ aplikacji.
 dotnet test .\tests\LumenPlayer.Tests\LumenPlayer.Tests.csproj
 ```
 
-## Licencje
+Testy jednostkowe obejmują m.in. ustawienia, playlisty, napisy, transkrypcję,
+kolory i zachowanie interfejsu. CI buduje rozwiązanie i uruchamia testy na
+Windows przez GitHub Actions.
+
+## Struktura projektu
+
+```text
+src/
+  LumenPlayer.App/          aplikacja WPF, widoki i modele widoków
+  LumenPlayer.Core/         modele, ustawienia i logika niezależna od UI
+  LumenPlayer.Engine/       mpv (JSON IPC) i transkrypcja
+  LumenPlayer.Integration/  rejestracja w systemie, miniatury, odinstalowanie
+  LumenPlayer.Setup/        instalator
+native/lumen-whisper/       proces roboczy whisper.cpp
+scripts/                    pobieranie zależności i budowanie instalatora
+tests/                      testy jednostkowe i smoke testy
+```
+
+## Współpraca
+
+Zgłoszenia błędów i propozycje funkcji są mile widziane. Przed pull requestem
+przeczytaj [CONTRIBUTING.md](CONTRIBUTING.md). Problemy bezpieczeństwa zgłaszaj
+prywatnie zgodnie z [SECURITY.md](SECURITY.md).
+
+## Licencja
+
+Kod Lumen Playera jest udostępniany na licencji [MIT](LICENSE).
 
 Aplikacja korzysta z mpv (GPLv2+/LGPLv2.1+ w zależności od builda), FFmpeg
 (LGPL/GPL) oraz whisper.cpp (MIT). Modele whisper.cpp są udostępniane na
-licencji MIT. Szczegóły: `THIRD-PARTY-NOTICES.md`.
+licencji MIT. Komponenty zewnętrzne nie są objęte licencją projektu — obowiązują
+ich własne warunki. Szczegóły i linki: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

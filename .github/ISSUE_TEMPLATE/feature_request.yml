@@ -1,0 +1,40 @@
+name: Propozycja funkcji
+description: Pomysł na nową funkcję lub usprawnienie.
+title: "[Funkcja]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Opisz problem, który chcesz rozwiązać, a nie tylko proponowane
+        rozwiązanie — to pomaga dobrać najlepszy sposób implementacji.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Jaki problem chcesz rozwiązać?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proponowane rozwiązanie
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatywy
+      description: Czy próbowałeś obejść problem w inny sposób?
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Wersja Lumen Playera
+      placeholder: "26.2.2"
+    validations:
+      required: false

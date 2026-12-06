@@ -1,0 +1,31 @@
+# Normalizacja końców linii
+* text=auto
+
+*.cs text
+*.xaml text
+*.csproj text
+*.props text
+*.sln text eol=crlf
+*.json text
+*.md text
+*.txt text
+*.yml text
+*.yaml text
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+.gitignore text
+.gitattributes text
+
+# Pliki binarne
+*.ico binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.exe binary
+*.dll binary
+*.pdb binary
+*.zip binary
+*.bin binary

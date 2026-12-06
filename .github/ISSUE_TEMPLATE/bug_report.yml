@@ -1,0 +1,65 @@
+name: Zgłoszenie błędu
+description: Coś nie działa lub zachowuje się inaczej niż powinno.
+title: "[Błąd]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Dziękuję za zgłoszenie. Uzupełnij poniższe informacje, żeby ułatwić
+        odtworzenie problemu. Problemy bezpieczeństwa zgłaszaj prywatnie
+        zgodnie z SECURITY.md, nie tutaj.
+
+  - type: input
+    id: version
+    attributes:
+      label: Wersja Lumen Playera
+      description: Ustawienia → O aplikacji.
+      placeholder: "26.2.2"
+    validations:
+      required: true
+
+  - type: input
+    id: windows
+    attributes:
+      label: Wersja Windows
+      placeholder: "Windows 11 24H2 x64"
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Kroki do odtworzenia
+      description: Co kliknąłeś i w jakiej kolejności?
+      placeholder: |
+        1. Otwórz plik ...
+        2. Włącz ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Oczekiwane zachowanie
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Rzeczywiste zachowanie
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logi i zrzuty ekranu
+      description: |
+        Wklej fragment logu z `%APPDATA%\LumenPlayer\logs` lub dołącz zrzut
+        ekranu. Nie publikuj prywatnych ścieżek ani danych, jeśli nie chcesz.
+      render: text
+    validations:
+      required: false

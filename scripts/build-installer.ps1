@@ -260,7 +260,17 @@ finally {
 $installerSize = (Get-Item $installerPath).Length
 $hash = (Get-FileHash $installerPath -Algorithm SHA256).Hash
 $hashFile = Join-Path $dist 'SHA256.txt'
-"$hash  $([System.IO.Path]::GetFileName($installerPath))" | Set-Content $hashFile -Encoding ASCII
+$installerFileName = [System.IO.Path]::GetFileName($installerPath)
+$hashEntry = "$hash  $installerFileName"
+
+# Zachowaj wpisy poprzednich instalatorów; zastąp tylko wpis tego samego pliku.
+$previousHashes = @()
+if (Test-Path $hashFile) {
+    $previousHashes = @(Get-Content $hashFile | Where-Object {
+        $_ -and ($_ -notmatch [regex]::Escape($installerFileName))
+    })
+}
+@($previousHashes + $hashEntry) | Set-Content $hashFile -Encoding ASCII
 
 Write-Host ''
 Write-Host 'Gotowe.' -ForegroundColor Green
