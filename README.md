@@ -1,5 +1,9 @@
 # Lumen Player
 
+[![Build and test](https://github.com/Kubowy123/lumen-player/actions/workflows/build.yml/badge.svg)](https://github.com/Kubowy123/lumen-player/actions/workflows/build.yml)
+[![Latest release](https://img.shields.io/github/v/release/Kubowy123/lumen-player?label=release)](https://github.com/Kubowy123/lumen-player/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 Lumen Player to odtwarzacz multimedialny dla Windows zbudowany w C# / .NET 10 /
 WPF, wykorzystujący silnik **mpv** (osobny proces + JSON IPC) oraz FFmpeg.
 Interfejs jest po polsku, a wszystkie funkcje działają lokalnie — bez chmury
