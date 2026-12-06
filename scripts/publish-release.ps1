@@ -28,6 +28,10 @@
 .PARAMETER SkipTests
     Pomija testy jednostkowe (niezalecane).
 
+.PARAMETER DryRun
+    Buduje instalator i pokazuje plan wydania, ale nie tworzy tagu, nie
+    wypycha zmian i nie publikuje GitHub Release.
+
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File .\scripts\publish-release.ps1 -Label model-jezyk-ikony
 #>
@@ -37,7 +41,8 @@ param(
     [string]$Label,
     [string]$Notes = '',
     [switch]$Draft,
-    [switch]$SkipTests
+    [switch]$SkipTests,
+    [switch]$DryRun
 )
 
 $ErrorActionPreference = 'Stop'
@@ -117,6 +122,16 @@ if (-not (Test-Path $installerPath)) {
 }
 if (-not (Test-Path $hashFile)) {
     throw "Brak pliku sum: $hashFile"
+}
+
+if ($DryRun) {
+    Write-Host ''
+    Write-Host 'DRY RUN — nic nie zostało opublikowane.' -ForegroundColor Cyan
+    Write-Host "Instalator: $installerPath"
+    Write-Host "Tag:        $tag"
+    Write-Host "Push:       git push origin main; git push origin $tag"
+    Write-Host "Release:    gh release create $tag <instalator> <SHA256.txt>"
+    return
 }
 
 & $git tag -a $tag -m "Lumen Player $version"
