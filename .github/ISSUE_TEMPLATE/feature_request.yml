@@ -35,6 +35,6 @@ body:
     id: version
     attributes:
       label: Wersja Lumen Playera
-      placeholder: "26.2.2"
+      placeholder: "26.2.3"
     validations:
       required: false

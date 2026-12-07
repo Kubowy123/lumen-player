@@ -172,6 +172,11 @@ public partial class MainWindow : Window
         }
 
         await _vm.InitializeAsync(handle);
+
+        if (_services.Settings.AutoCheckForUpdates)
+        {
+            _ = CheckForUpdatesOnStartupAsync();
+        }
     }
 
     private Rect? GetVideoScreenBounds()
@@ -244,13 +249,43 @@ public partial class MainWindow : Window
 
     private void OnSettingsRequested(object? sender, EventArgs e)
     {
+        _services.Logger.Info("Otwieranie okna ustawień.");
         OpenSettingsWindow();
     }
 
-    private async void OpenSettingsWindow()
+    private async Task CheckForUpdatesOnStartupAsync()
+    {
+        try
+        {
+            var update = await _services.Updates.CheckForUpdateAsync();
+            if (update is null || _isClosing || !IsLoaded)
+            {
+                return;
+            }
+
+            var openSettings = MessageBox.Show(
+                this,
+                $"Dostępna jest nowa wersja Lumen Player {update.Version} " +
+                $"(masz {AppInfo.VersionDisplay}).\n\n" +
+                "Otworzyć Ustawienia, aby ją pobrać i zainstalować?",
+                AppInfo.Name,
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Information);
+            if (openSettings == MessageBoxResult.Yes)
+            {
+                OpenSettingsWindow(openAbout: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            _services.Logger.Warn($"Nie udało się sprawdzić aktualizacji przy starcie: {ex.Message}");
+        }
+    }
+
+    private async void OpenSettingsWindow(bool openAbout = false)
     {
         var model = new SettingsViewModel(_services.Settings, _services.Paths);
-        var window = new SettingsWindow(model, _services) { Owner = this };
+        var window = new SettingsWindow(model, _services, openAbout) { Owner = this };
         if (window.ShowDialog() == true)
         {
             await _vm.ApplySettingsAsync(model);

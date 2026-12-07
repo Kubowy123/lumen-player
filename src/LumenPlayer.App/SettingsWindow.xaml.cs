@@ -6,6 +6,7 @@ using System.Windows.Input;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.App.ViewModels;
 using LumenPlayer.Core.Models;
+using LumenPlayer.Core.Services;
 using Microsoft.Win32;
 
 namespace LumenPlayer.App;
@@ -16,8 +17,10 @@ public partial class SettingsWindow : Window
     private readonly AppServices _services;
     private readonly AppSettings _originalAppearance;
     private bool _appearanceReady;
+    private UpdateRelease? _availableUpdate;
+    private bool _updateBusy;
 
-    public SettingsWindow(SettingsViewModel model, AppServices services)
+    public SettingsWindow(SettingsViewModel model, AppServices services, bool openAbout = false)
     {
         _model = model;
         _services = services;
@@ -43,6 +46,12 @@ public partial class SettingsWindow : Window
             : "Silnik mpv jest gotowy.";
         DataPathText.Text = _services.Paths.RootDirectory;
         ScreenshotPathText.Text = _services.Settings.ScreenshotDirectory;
+        UpdateStatusText.Text = $"Zainstalowana wersja: {AppInfo.VersionDisplay}.";
+
+        if (openAbout)
+        {
+            SettingsTabs.SelectedItem = AboutTab;
+        }
 
         Loaded += (_, _) =>
         {
@@ -277,6 +286,120 @@ public partial class SettingsWindow : Window
         catch
         {
             // ignore
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // Aktualizacje
+    // ---------------------------------------------------------------
+
+    private async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy) return;
+
+        _availableUpdate = null;
+        InstallUpdateButton.Visibility = Visibility.Collapsed;
+        UpdateNotesText.Visibility = Visibility.Collapsed;
+        SetUpdateBusy(true, "Sprawdzanie aktualizacji…");
+
+        try
+        {
+            var update = await _services.Updates.CheckForUpdateAsync();
+            if (update is null)
+            {
+                UpdateStatusText.Text = $"Masz najnowszą wersję ({AppInfo.VersionDisplay}).";
+                return;
+            }
+
+            _availableUpdate = update;
+            UpdateStatusText.Text =
+                $"Dostępna jest nowa wersja {update.Version}. Zainstalowana: {AppInfo.VersionDisplay}.";
+            InstallUpdateButton.Visibility = Visibility.Visible;
+
+            if (!string.IsNullOrWhiteSpace(update.Notes))
+            {
+                UpdateNotesText.Text = update.Notes.Trim();
+                UpdateNotesText.Visibility = Visibility.Visible;
+            }
+        }
+        catch (Exception ex)
+        {
+            _services.Logger.Warn($"Nie udało się sprawdzić aktualizacji: {ex.Message}");
+            UpdateStatusText.Text =
+                "Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.";
+        }
+        finally
+        {
+            SetUpdateBusy(false);
+        }
+    }
+
+    private async void InstallUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updateBusy || _availableUpdate is not { } update) return;
+
+        var confirmation = MessageBox.Show(
+            this,
+            $"Zainstalować wersję {update.Version}?\n\n" +
+            "Lumen Player zostanie zamknięty, a po instalacji uruchomi się ponownie. " +
+            "Ustawienia i historia odtwarzania zostaną zachowane.",
+            AppInfo.Name,
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question);
+        if (confirmation != MessageBoxResult.Yes)
+        {
+            return;
+        }
+
+        SetUpdateBusy(true, "Pobieranie aktualizacji…");
+        UpdateProgressBar.Visibility = Visibility.Visible;
+        UpdateProgressBar.Value = 0;
+
+        try
+        {
+            var progress = new Progress<double>(value =>
+            {
+                UpdateProgressBar.Value = value * 100;
+                UpdateStatusText.Text = $"Pobieranie aktualizacji… {value:P0}";
+            });
+
+            var installerPath = await _services.Updates.DownloadInstallerAsync(update, progress);
+            UpdateStatusText.Text = "Uruchamianie instalatora…";
+
+            // Zapisz bieżące ustawienia, aby po restarcie wrócić do tego samego stanu.
+            _model.ApplyTo(_services.Settings);
+            _services.SaveSettings();
+
+            _services.Updates.LaunchInstaller(installerPath, AppContext.BaseDirectory);
+            Application.Current?.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            _services.Logger.Error("Nie udało się zainstalować aktualizacji.", ex);
+            UpdateStatusText.Text = "Nie udało się pobrać lub uruchomić aktualizacji. Spróbuj ponownie później.";
+            MessageBox.Show(
+                this,
+                $"Nie udało się zainstalować aktualizacji:\n{ex.Message}",
+                AppInfo.Name,
+                MessageBoxButton.OK,
+                MessageBoxImage.Warning);
+            SetUpdateBusy(false);
+        }
+    }
+
+    private void SetUpdateBusy(bool busy, string? status = null)
+    {
+        _updateBusy = busy;
+        CheckUpdatesButton.IsEnabled = !busy;
+        InstallUpdateButton.IsEnabled = !busy;
+        if (!string.IsNullOrEmpty(status))
+        {
+            UpdateStatusText.Text = status;
+        }
+
+        if (!busy)
+        {
+            UpdateProgressBar.Visibility = Visibility.Collapsed;
         }
     }
 

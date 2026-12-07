@@ -1,7 +1,16 @@
 # Historia zmian
 
-Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.2.2` = rok 2026, druga aktualizacja, druga poprawka).
+Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.2.3` = rok 2026, druga aktualizacja, trzecia poprawka).
 Wcześniejsze wydania używały schematu `1.x.y`.
+
+## 26.2.3
+
+- Automatyczne sprawdzanie aktualizacji przy każdym uruchomieniu.
+- Nowa karta **Aktualizacje** w Ustawieniach → O aplikacji: ręczne sprawdzanie,
+  pobieranie z weryfikacją SHA-256 i instalacja nowej wersji.
+- Możliwość wyłączenia automatycznego sprawdzania aktualizacji.
+- Po instalacji aktualizacji Lumen Player uruchamia się ponownie i zachowuje
+  ustawienia oraz historię odtwarzania.
 
 ## 26.2.2
 

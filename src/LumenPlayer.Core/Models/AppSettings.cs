@@ -59,6 +59,9 @@ public sealed class AppSettings
     public bool UiIconBold { get; set; }
     public bool UiIconItalic { get; set; }
 
+    // Aktualizacje
+    public bool AutoCheckForUpdates { get; set; } = true;
+
     // Wstępna transkrypcja całego materiału przed odtwarzaniem
     public bool PreTranscribeBeforePlayback { get; set; }
 

@@ -173,6 +173,7 @@ public sealed class SettingsViewModel : ObservableObject
 
         PreTranscribeBeforePlayback = source.PreTranscribeBeforePlayback;
         LiveTranscriptionEnabled = source.LiveTranscriptionEnabled;
+        AutoCheckForUpdates = source.AutoCheckForUpdates;
 
         TranscriptionModelDirectory = source.TranscriptionModelDirectory;
         TranscriptionThreads = source.TranscriptionThreads;
@@ -466,6 +467,7 @@ public sealed class SettingsViewModel : ObservableObject
 
     public bool PreTranscribeBeforePlayback { get; set; }
     public bool LiveTranscriptionEnabled { get; set; }
+    public bool AutoCheckForUpdates { get; set; } = true;
 
     // ---------------- Wspólne ustawienia transkrypcji ----------------
 
@@ -669,6 +671,7 @@ public sealed class SettingsViewModel : ObservableObject
         target.UiIconItalic = UiIconItalic;
         target.PreTranscribeBeforePlayback = PreTranscribeBeforePlayback;
         target.LiveTranscriptionEnabled = LiveTranscriptionEnabled;
+        target.AutoCheckForUpdates = AutoCheckForUpdates;
         target.TranscriptionModel = SelectedTranscriptionModel?.FileName ?? target.TranscriptionModel;
         target.TranscriptionLanguage = SelectedTranscriptionLanguage?.Code ?? "auto";
         target.TranscriptionModelDirectory = TranscriptionModelDirectory ?? string.Empty;

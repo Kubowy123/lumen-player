@@ -16,6 +16,7 @@ public sealed class AppServices : IDisposable
         AudioTrackConfigStore audioTracks,
         CurrentPlaylistStore playlistStore,
         PlaylistLibraryService playlistLibrary,
+        UpdateService updates,
         string? mpvPath)
     {
         Paths = paths;
@@ -26,6 +27,7 @@ public sealed class AppServices : IDisposable
         AudioTracks = audioTracks;
         PlaylistStore = playlistStore;
         PlaylistLibrary = playlistLibrary;
+        Updates = updates;
         MpvPath = mpvPath;
     }
 
@@ -38,6 +40,7 @@ public sealed class AppServices : IDisposable
     public AudioTrackConfigStore AudioTracks { get; }
     public CurrentPlaylistStore PlaylistStore { get; }
     public PlaylistLibraryService PlaylistLibrary { get; }
+    public UpdateService Updates { get; }
     public string? MpvPath { get; }
 
     public static AppServices Create()
@@ -75,6 +78,7 @@ public sealed class AppServices : IDisposable
             new AudioTrackConfigStore(paths.AudioTracksFile, logger),
             new CurrentPlaylistStore(paths.CurrentPlaylistFile, logger),
             new PlaylistLibraryService(paths.PlaylistsDirectory, logger),
+            new UpdateService(AppVersion.Parse(AppInfo.Version), logger),
             mpvPath);
     }
 
@@ -99,6 +103,7 @@ public sealed class AppServices : IDisposable
         finally
         {
             History.Dispose();
+            Updates.Dispose();
             (Logger as IDisposable)?.Dispose();
         }
     }
