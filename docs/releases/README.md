@@ -1,7 +1,7 @@
 # Opisy wydań
 
 Pliki w tym katalogu są używane jako treść GitHub Release. Nazwa pliku musi
-odpowiadać wersji z `LumenPlayer.App.csproj`, np. `26.3.0.md`.
+odpowiadać wersji z `LumenPlayer.App.csproj`, np. `26.3.1.md`.
 
 Skrypt `scripts/publish-release.ps1` automatycznie szuka pliku
 `docs/releases/<wersja>.md`, jeśli nie podano parametru `-Notes`. Gdy pliku nie

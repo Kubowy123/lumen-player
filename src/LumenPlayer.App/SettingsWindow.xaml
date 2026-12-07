@@ -723,7 +723,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="Wersja" Style="{StaticResource SectionLabel}" />
-                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.3.0" Style="{StaticResource ValueText}" />
+                                            <TextBlock x:Name="VersionText" Text="Lumen Player 26.3.1" Style="{StaticResource ValueText}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="Silnik" Style="{StaticResource SectionLabel}" />
@@ -765,9 +765,12 @@
                                                 Content="Zainstaluj aktualizację" Click="InstallUpdate_Click"
                                                 Margin="8,0,0,0" Visibility="Collapsed" />
                                     </StackPanel>
-                                    <TextBlock x:Name="UpdateNotesText" Style="{StaticResource DimText}"
-                                               TextWrapping="Wrap" Margin="0,10,0,0" MaxHeight="150"
-                                               Visibility="Collapsed" />
+                                    <ScrollViewer x:Name="UpdateNotesScroll" MaxHeight="170" Margin="0,10,0,0"
+                                                  Visibility="Collapsed" VerticalScrollBarVisibility="Auto"
+                                                  HorizontalScrollBarVisibility="Disabled">
+                                        <TextBlock x:Name="UpdateNotesText" Style="{StaticResource DimText}"
+                                                   TextWrapping="Wrap" />
+                                    </ScrollViewer>
                                 </StackPanel>
                             </Border>
                         </StackPanel>

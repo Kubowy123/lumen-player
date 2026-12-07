@@ -29,11 +29,11 @@ gh repo edit --description "Lokalny odtwarzacz multimedialny dla Windows (WPF + 
 1. Podnieś wersję:
 
    ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\bump-version.ps1 -Version 26.3.0
+   powershell -ExecutionPolicy Bypass -File .\scripts\bump-version.ps1 -Version 26.3.1
    ```
 
 2. Dopisz sekcję na górze `CHANGELOG.md` i utwórz
-   `docs/releases/26.3.0.md` z opisem wydania.
+   `docs/releases/26.3.1.md` z opisem wydania.
 
 3. Uruchom testy i zbuduj instalator:
 
@@ -46,7 +46,7 @@ gh repo edit --description "Lokalny odtwarzacz multimedialny dla Windows (WPF + 
 
    ```powershell
    git add -A
-   git commit -m "Lumen Player 26.3.0: krotki opis zmian"
+   git commit -m "Lumen Player 26.3.1: krotki opis zmian"
    git push origin main
    ```
 

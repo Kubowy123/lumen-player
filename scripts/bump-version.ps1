@@ -14,7 +14,7 @@
     Nie modyfikuje historii w CHANGELOG.md — nowy wpis dopisz ręcznie.
 
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File .\scripts\bump-version.ps1 -Version 26.3.0
+    powershell -ExecutionPolicy Bypass -File .\scripts\bump-version.ps1 -Version 26.3.1
 #>
 [CmdletBinding()]
 param(

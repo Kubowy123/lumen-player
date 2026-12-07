@@ -89,7 +89,9 @@ if (-not $version) { throw 'Nie można odczytać wersji z LumenPlayer.App.csproj
 
 $releaseNotesFile = Join-Path $root "docs\releases\$version.md"
 if (-not $Notes -and (Test-Path $releaseNotesFile)) {
-    $Notes = Get-Content $releaseNotesFile -Raw
+    # Wymuszamy UTF-8: Windows PowerShell 5.1 domyślnie czyta pliki bez BOM
+    # jako ANSI, co psuło polskie znaki w opisie wydania.
+    $Notes = [System.IO.File]::ReadAllText($releaseNotesFile, [System.Text.Encoding]::UTF8)
 }
 
 $tag = "v$version"

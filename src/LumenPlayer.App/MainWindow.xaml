@@ -30,6 +30,7 @@
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
@@ -120,9 +121,59 @@
             </Border>
 
             <!-- =====================================================
+                 Baner aktualizacji
+                 ===================================================== -->
+            <Border x:Name="UpdateBanner" Grid.Row="1" Visibility="Collapsed"
+                    Background="{DynamicResource App.AccentSoft}"
+                    BorderBrush="{DynamicResource App.AccentSoftStrong}"
+                    BorderThickness="0,0,0,1" Padding="14,7">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Width="26" Height="26" CornerRadius="8" VerticalAlignment="Center"
+                            Background="{DynamicResource App.AccentSoftStrong}">
+                        <TextBlock Text="&#xE896;" FontFamily="{StaticResource App.IconFont}"
+                                   FontWeight="{DynamicResource App.IconFontWeight}"
+                                   FontStyle="{DynamicResource App.IconFontStyle}"
+                                   FontSize="13" Foreground="{DynamicResource App.Accent}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="10,0,12,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="UpdateBannerTitle" Text="Dostępna aktualizacja"
+                                   FontSize="12.5" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource App.Text}" />
+                        <TextBlock x:Name="UpdateBannerDetail" Style="{StaticResource DimText}"
+                                   FontSize="11" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+
+                    <ProgressBar x:Name="UpdateBannerProgress" Grid.Column="2" Width="140" Height="4"
+                                 Minimum="0" Maximum="100" Margin="0,0,14,0"
+                                 VerticalAlignment="Center" Visibility="Collapsed" />
+
+                    <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="UpdateBannerInstallButton" Style="{StaticResource PrimaryButton}"
+                                Content="Zainstaluj" Padding="13,5" Click="UpdateBannerInstall_Click"
+                                AutomationProperties.Name="Zainstaluj aktualizację" />
+                        <Button x:Name="UpdateBannerCloseButton" Style="{StaticResource IconButton}"
+                                Width="30" Height="28" Margin="6,0,0,0"
+                                ToolTip="Ukryj powiadomienie" Click="UpdateBannerClose_Click"
+                                AutomationProperties.Name="Ukryj powiadomienie o aktualizacji">
+                            <TextBlock Text="&#xE711;" Style="{StaticResource IconText}" FontSize="11" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- =====================================================
                  Obszar roboczy
                  ===================================================== -->
-            <Grid Grid.Row="1">
+            <Grid Grid.Row="2">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -1335,7 +1386,7 @@
             <!-- =====================================================
                  Pasek odtwarzania
                  ===================================================== -->
-            <Border x:Name="PlayerBar" Grid.Row="2" Background="{DynamicResource App.BackgroundElevated}"
+            <Border x:Name="PlayerBar" Grid.Row="3" Background="{DynamicResource App.BackgroundElevated}"
                     BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0"
                     MaxHeight="176" ClipToBounds="True">
                 <Grid Margin="16,6,16,8">
@@ -1580,7 +1631,7 @@
             <!-- =====================================================
                  Pasek stanu
                  ===================================================== -->
-            <Border x:Name="StatusBar" Grid.Row="3" Background="{DynamicResource App.Background}"
+            <Border x:Name="StatusBar" Grid.Row="4" Background="{DynamicResource App.Background}"
                     BorderBrush="{DynamicResource App.Border}" BorderThickness="0,1,0,0" Height="28">
                 <Grid Margin="14,0">
                     <Grid.ColumnDefinitions>

@@ -60,6 +60,10 @@ public partial class SettingsWindow : Window
             HardwareCombo.SelectedItem = _model.SelectedHardware;
             UpdateHardwareDescription();
             _appearanceReady = true;
+            if (openAbout)
+            {
+                _ = CheckForUpdatesAsync();
+            }
         };
     }
 
@@ -293,13 +297,16 @@ public partial class SettingsWindow : Window
     // Aktualizacje
     // ---------------------------------------------------------------
 
-    private async void CheckForUpdates_Click(object sender, RoutedEventArgs e)
+    private async void CheckForUpdates_Click(object sender, RoutedEventArgs e) =>
+        await CheckForUpdatesAsync();
+
+    private async Task CheckForUpdatesAsync()
     {
         if (_updateBusy) return;
 
         _availableUpdate = null;
         InstallUpdateButton.Visibility = Visibility.Collapsed;
-        UpdateNotesText.Visibility = Visibility.Collapsed;
+        UpdateNotesScroll.Visibility = Visibility.Collapsed;
         SetUpdateBusy(true, "Sprawdzanie aktualizacji…");
 
         try
@@ -316,10 +323,11 @@ public partial class SettingsWindow : Window
                 $"Dostępna jest nowa wersja {update.Version}. Zainstalowana: {AppInfo.VersionDisplay}.";
             InstallUpdateButton.Visibility = Visibility.Visible;
 
-            if (!string.IsNullOrWhiteSpace(update.Notes))
+            var notes = ReleaseNotesFormatter.ToPlainText(update.Notes);
+            if (notes.Length > 0)
             {
-                UpdateNotesText.Text = update.Notes.Trim();
-                UpdateNotesText.Visibility = Visibility.Visible;
+                UpdateNotesText.Text = notes;
+                UpdateNotesScroll.Visibility = Visibility.Visible;
             }
         }
         catch (Exception ex)
@@ -338,20 +346,7 @@ public partial class SettingsWindow : Window
     {
         if (_updateBusy || _availableUpdate is not { } update) return;
 
-        var confirmation = MessageBox.Show(
-            this,
-            $"Zainstalować wersję {update.Version}?\n\n" +
-            "Lumen Player zostanie zamknięty, a po instalacji uruchomi się ponownie. " +
-            "Ustawienia i historia odtwarzania zostaną zachowane.",
-            AppInfo.Name,
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Question);
-        if (confirmation != MessageBoxResult.Yes)
-        {
-            return;
-        }
-
-        SetUpdateBusy(true, "Pobieranie aktualizacji…");
+        SetUpdateBusy(true, "Pobieranie aktualizacji… Lumen uruchomi się ponownie po instalacji.");
         UpdateProgressBar.Visibility = Visibility.Visible;
         UpdateProgressBar.Value = 0;
 
@@ -376,13 +371,9 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             _services.Logger.Error("Nie udało się zainstalować aktualizacji.", ex);
-            UpdateStatusText.Text = "Nie udało się pobrać lub uruchomić aktualizacji. Spróbuj ponownie później.";
-            MessageBox.Show(
-                this,
-                $"Nie udało się zainstalować aktualizacji:\n{ex.Message}",
-                AppInfo.Name,
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            UpdateStatusText.Text =
+                "Nie udało się pobrać lub uruchomić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.";
+            UpdateStatusText.ToolTip = ex.Message;
             SetUpdateBusy(false);
         }
     }

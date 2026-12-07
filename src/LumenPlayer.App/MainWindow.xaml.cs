@@ -10,6 +10,7 @@ using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.App.ViewModels;
 using LumenPlayer.Core.Models;
+using LumenPlayer.Core.Services;
 
 namespace LumenPlayer.App;
 
@@ -38,6 +39,9 @@ public partial class MainWindow : Window
     private double _savedTitleBarHeight = 48;
     private double _savedStatusBarHeight = 28;
     private double _savedPlayerBarHeight = 132;
+    private UpdateRelease? _startupUpdate;
+    private bool _startupUpdateBusy;
+    private bool _startupUpdateDismissed;
 
     public MainWindow(MainViewModel viewModel, AppServices services)
     {
@@ -263,22 +267,85 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var openSettings = MessageBox.Show(
-                this,
-                $"Dostępna jest nowa wersja Lumen Player {update.Version} " +
-                $"(masz {AppInfo.VersionDisplay}).\n\n" +
-                "Otworzyć Ustawienia, aby ją pobrać i zainstalować?",
-                AppInfo.Name,
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Information);
-            if (openSettings == MessageBoxResult.Yes)
-            {
-                OpenSettingsWindow(openAbout: true);
-            }
+            ShowUpdateBanner(update);
         }
         catch (Exception ex)
         {
             _services.Logger.Warn($"Nie udało się sprawdzić aktualizacji przy starcie: {ex.Message}");
+        }
+    }
+
+    private void ShowUpdateBanner(UpdateRelease update)
+    {
+        _startupUpdate = update;
+        _startupUpdateDismissed = false;
+        UpdateBannerTitle.Text = $"Dostępna aktualizacja {update.Version}";
+        UpdateBannerDetail.Text =
+            $"Masz {AppInfo.VersionDisplay}. Kliknij „Zainstaluj” — Lumen uruchomi się ponownie.";
+        UpdateBannerInstallButton.Content = "Zainstaluj";
+        UpdateBannerInstallButton.IsEnabled = true;
+        UpdateBannerCloseButton.IsEnabled = true;
+        UpdateBannerProgress.IsIndeterminate = false;
+        UpdateBannerProgress.Visibility = Visibility.Collapsed;
+        RefreshUpdateBannerVisibility();
+    }
+
+    private void RefreshUpdateBannerVisibility()
+    {
+        var show = _startupUpdate is not null &&
+                   !_startupUpdateDismissed &&
+                   !_isFullscreen &&
+                   !_vm.IsMiniPlayer &&
+                   !_isClosing;
+        UpdateBanner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void UpdateBannerClose_Click(object sender, RoutedEventArgs e)
+    {
+        _startupUpdateDismissed = true;
+        RefreshUpdateBannerVisibility();
+    }
+
+    private async void UpdateBannerInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_startupUpdateBusy || _startupUpdate is not { } update) return;
+
+        _startupUpdateBusy = true;
+        UpdateBannerInstallButton.IsEnabled = false;
+        UpdateBannerCloseButton.IsEnabled = false;
+        UpdateBannerProgress.Value = 0;
+        UpdateBannerProgress.Visibility = Visibility.Visible;
+        UpdateBannerTitle.Text = $"Pobieranie aktualizacji {update.Version}…";
+        UpdateBannerDetail.Text = "Pobieranie…";
+
+        try
+        {
+            var progress = new Progress<double>(value =>
+            {
+                UpdateBannerProgress.Value = value * 100;
+                UpdateBannerDetail.Text = $"Pobieranie… {value:P0}";
+            });
+
+            var installerPath = await _services.Updates.DownloadInstallerAsync(update, progress);
+            UpdateBannerTitle.Text = "Instalowanie aktualizacji…";
+            UpdateBannerDetail.Text = "Lumen zostanie zamknięty i uruchomi się ponownie.";
+            UpdateBannerProgress.IsIndeterminate = true;
+
+            _services.SaveSettings();
+            _services.Updates.LaunchInstaller(installerPath, AppContext.BaseDirectory);
+            Application.Current?.Shutdown();
+        }
+        catch (Exception ex)
+        {
+            _services.Logger.Error("Nie udało się zainstalować aktualizacji.", ex);
+            _startupUpdateBusy = false;
+            UpdateBannerProgress.IsIndeterminate = false;
+            UpdateBannerProgress.Visibility = Visibility.Collapsed;
+            UpdateBannerInstallButton.Content = "Spróbuj ponownie";
+            UpdateBannerInstallButton.IsEnabled = true;
+            UpdateBannerCloseButton.IsEnabled = true;
+            UpdateBannerTitle.Text = "Nie udało się pobrać aktualizacji";
+            UpdateBannerDetail.Text = "Sprawdź połączenie z internetem i spróbuj ponownie.";
         }
     }
 
@@ -326,6 +393,7 @@ public partial class MainWindow : Window
         SidePanel.Visibility = Visibility.Collapsed;
         SidePanel.Width = 0;
         StatusBar.Visibility = Visibility.Collapsed;
+        RefreshUpdateBannerVisibility();
 
         AnimateHeight(TitleBar, _savedTitleBarHeight, 0, 160, () => TitleBar.Visibility = Visibility.Collapsed);
 
@@ -349,6 +417,7 @@ public partial class MainWindow : Window
         AnimateHeight(TitleBar, 0, _savedTitleBarHeight, 160);
         StatusBar.Visibility = Visibility.Visible;
         PlayerBar.Visibility = Visibility.Visible;
+        RefreshUpdateBannerVisibility();
         AnimateHeight(PlayerBar, PlayerBar.MaxHeight, _savedPlayerBarHeight, 160);
 
         Topmost = _vm.AlwaysOnTop;
@@ -451,6 +520,7 @@ public partial class MainWindow : Window
             StatusBar.Visibility = Visibility.Collapsed;
             SidePanel.Visibility = Visibility.Collapsed;
             SidePanel.Width = 0;
+            RefreshUpdateBannerVisibility();
             _vm.ShowToast("Tryb mini playera — Ctrl+M przywraca pełne okno", osd: false);
         }
         else
@@ -464,6 +534,7 @@ public partial class MainWindow : Window
             PlayerLeftTools.Visibility = Visibility.Visible;
             PlayerRightTools.Visibility = Visibility.Visible;
             StatusBar.Visibility = Visibility.Visible;
+            RefreshUpdateBannerVisibility();
 
             if (_miniWasApplied && _miniBounds.Width >= MinWidth && _miniBounds.Height >= MinHeight)
             {

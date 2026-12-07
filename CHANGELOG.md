@@ -1,7 +1,17 @@
 # Historia zmian
 
-Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.3.0` = rok 2026, trzecia aktualizacja, bez poprawek).
+Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.3.1` = rok 2026, trzecia aktualizacja, pierwsza poprawka).
 Wcześniejsze wydania używały schematu `1.x.y`.
+
+## 26.3.1
+
+- Poprawione polskie znaki w opisie aktualizacji pobieranym z GitHuba.
+- Nowy, dyskretny baner **Dostępna aktualizacja** w oknie głównym z przyciskiem
+  instalacji i postępem pobierania — zamiast komunikatu na środku ekranu.
+- Ustawienia otwierane z powiadomienia o aktualizacji od razu ją sprawdzają.
+- Czytelniejszy opis zmian bez surowego Markdownu i komunikaty w procesie
+  aktualizacji bez systemowych okien.
+- Poprawki niezawodności pobierania i uruchamiania instalatora aktualizacji.
 
 ## 26.3.0
 
