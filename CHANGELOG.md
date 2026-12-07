@@ -1,9 +1,9 @@
 # Historia zmian
 
-Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.2.3` = rok 2026, druga aktualizacja, trzecia poprawka).
+Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.3.0` = rok 2026, trzecia aktualizacja, bez poprawek).
 Wcześniejsze wydania używały schematu `1.x.y`.
 
-## 26.2.3
+## 26.3.0
 
 - Automatyczne sprawdzanie aktualizacji przy każdym uruchomieniu.
 - Nowa karta **Aktualizacje** w Ustawieniach → O aplikacji: ręczne sprawdzanie,

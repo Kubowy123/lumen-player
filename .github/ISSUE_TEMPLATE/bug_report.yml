@@ -15,7 +15,7 @@ body:
     attributes:
       label: Wersja Lumen Playera
       description: Ustawienia → O aplikacji.
-      placeholder: "26.2.3"
+      placeholder: "26.3.0"
     validations:
       required: true
 

@@ -7,7 +7,7 @@ namespace LumenPlayer.Integration;
 public static class ProductInfo
 {
     public const string Name = "Lumen Player";
-    public const string Version = "26.2.3";
+    public const string Version = "26.3.0";
     public const string Publisher = "Lumen Player";
     public const string ExecutableName = "LumenPlayer.exe";
     public const string ShortcutName = "Lumen Player";
