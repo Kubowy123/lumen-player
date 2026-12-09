@@ -35,7 +35,7 @@ $replacements = @(
     @{ Path = 'src\LumenPlayer.Setup\LumenPlayer.Setup.csproj'; Pattern = '(<FileVersion>)[^<]+(</FileVersion>)'; Suffix = '.0' },
     @{ Path = 'src\LumenPlayer.App\Infrastructure\AppInfo.cs'; Pattern = '(public const string Version = ")[^"]+(")' },
     @{ Path = 'src\LumenPlayer.Integration\ProductInfo.cs'; Pattern = '(public const string Version = ")[^"]+(")' },
-    @{ Path = 'src\LumenPlayer.App\SettingsWindow.xaml'; Pattern = '(Text="Lumen Player )[\d.]+(")' },
+    @{ Path = 'src\LumenPlayer.App\SettingsWindow.xaml'; Pattern = '(Lumen Player )[\d.]+([''"])' },
     @{ Path = 'README.md'; Pattern = '(> \*\*Wersja )[\d.]+(\*\*)' }
 )
 

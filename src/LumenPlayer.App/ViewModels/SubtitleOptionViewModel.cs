@@ -34,7 +34,15 @@ public sealed class SubtitleOptionViewModel
     public string Detail { get; }
     public string? FilePath { get; }
 
-    public string Display => string.IsNullOrWhiteSpace(Detail) ? Label : $"{Label} · {Detail}";
+    public string Display
+    {
+        get
+        {
+            var label = LumenPlayer.Core.Localization.LocalizationService.Instance.T(Label);
+            var detail = LumenPlayer.Core.Localization.LocalizationService.Instance.T(Detail);
+            return string.IsNullOrWhiteSpace(detail) ? label : $"{label} · {detail}";
+        }
+    }
 
     public override string ToString() => Display;
 

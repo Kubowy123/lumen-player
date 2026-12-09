@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 
 namespace LumenPlayer.App.Infrastructure;
@@ -34,6 +35,8 @@ public sealed class ThemeOption
     public string Key { get; }
     public string Display { get; }
     public string Description { get; }
+    public string DisplayLocalized => LocalizationService.Instance.T(Display);
+    public string DescriptionLocalized => LocalizationService.Instance.T(Description);
     public string Background { get; }
     public string BackgroundElevated { get; }
     public string Surface { get; }

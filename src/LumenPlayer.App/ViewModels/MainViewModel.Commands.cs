@@ -1,6 +1,7 @@
 using System.Windows.Input;
 using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Engine.Mpv;
@@ -200,7 +201,9 @@ public sealed partial class MainViewModel
     private void ToggleSubtitles()
     {
         SubtitlesVisible = !SubtitlesVisible;
-        ShowToast(SubtitlesVisible ? "Napisy włączone" : "Napisy wyłączone");
+        ShowToast(SubtitlesVisible
+            ? LocalizationService.Instance.T("Napisy włączone")
+            : LocalizationService.Instance.T("Napisy wyłączone"));
     }
 
     private void ResetZoom()
@@ -217,14 +220,14 @@ public sealed partial class MainViewModel
         QueueProperty(MpvProperties.VideoZoom, 0.0);
         Settings.VideoZoomLog2 = 0;
         ScheduleSave();
-        ShowToast("Zoom i przesunięcie zresetowane");
+        ShowToast(LocalizationService.Instance.T("Zoom i przesunięcie zresetowane"));
     }
 
     private async Task LoadSubtitleDialogAsync()
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Wybierz plik napisów",
+            Title = LocalizationService.Instance.T("Wybierz plik napisów"),
             Filter = SupportedFormats.SubtitleFilter,
             Multiselect = false,
             InitialDirectory = _currentPath is not null
@@ -332,8 +335,8 @@ public sealed partial class MainViewModel
             case ShortcutActions.SeekBack: Observe(SeekRelativeAsync(-5)); break;
             case ShortcutActions.SeekForwardLong: Observe(SeekRelativeAsync(30)); break;
             case ShortcutActions.SeekBackLong: Observe(SeekRelativeAsync(-30)); break;
-            case ShortcutActions.VolumeUp: VolumeUp(); ShowToast($"Głośność: {VolumeText}"); break;
-            case ShortcutActions.VolumeDown: VolumeDown(); ShowToast($"Głośność: {VolumeText}"); break;
+            case ShortcutActions.VolumeUp: VolumeUp(); ShowToast(LocalizationService.Instance.F("Głośność: {0}", VolumeText)); break;
+            case ShortcutActions.VolumeDown: VolumeDown(); ShowToast(LocalizationService.Instance.F("Głośność: {0}", VolumeText)); break;
             case ShortcutActions.Mute: ToggleMute(); break;
             case ShortcutActions.Fullscreen: ToggleFullscreen(); break;
             case ShortcutActions.MiniPlayer: ToggleMiniPlayer(); break;

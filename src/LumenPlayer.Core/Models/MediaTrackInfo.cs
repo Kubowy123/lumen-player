@@ -1,3 +1,5 @@
+using LumenPlayer.Core.Localization;
+
 namespace LumenPlayer.Core.Models;
 
 public sealed class MediaTrackInfo
@@ -34,16 +36,20 @@ public sealed class MediaTrackInfo
                 ? Title!
                 : !string.IsNullOrWhiteSpace(Language)
                     ? Language!.ToUpperInvariant()
-                    : $"Ścieżka {Id}";
+                    : LocalizationService.Instance.F("Ścieżka {0}", Id);
 
-            return IsCommentary ? $"{name} (komentarz)" : name;
+            return IsCommentary
+                ? LocalizationService.Instance.F("{0} (komentarz)", name)
+                : name;
         }
     }
 
-    public string LanguageDisplay => string.IsNullOrWhiteSpace(Language) ? "nieznany" : Language!;
+    public string LanguageDisplay => string.IsNullOrWhiteSpace(Language)
+        ? LocalizationService.Instance.T("nieznany")
+        : Language!;
 
     public string CodecDisplay => string.IsNullOrWhiteSpace(Codec)
-        ? "nieznany"
+        ? LocalizationService.Instance.T("nieznany")
         : string.IsNullOrWhiteSpace(CodecDescription) ? Codec! : $"{Codec} ({CodecDescription})";
 
     public string ChannelsDisplay => Channels switch
@@ -53,16 +59,16 @@ public sealed class MediaTrackInfo
         6 => "5.1",
         8 => "7.1",
         null => "—",
-        _ => $"{Channels} kanałów"
+        _ => LocalizationService.Instance.F("{0} kanałów", Channels)
     };
 
     public string ResolutionDisplay => Width is > 0 && Height is > 0 ? $"{Width}×{Height}" : "—";
 
     public string KindDisplay => Kind switch
     {
-        TrackKind.Video => "Obraz",
-        TrackKind.Audio => "Dźwięk",
-        TrackKind.Subtitle => "Napisy",
-        _ => "Inne"
+        TrackKind.Video => LocalizationService.Instance.T("Obraz"),
+        TrackKind.Audio => LocalizationService.Instance.T("Dźwięk"),
+        TrackKind.Subtitle => LocalizationService.Instance.T("Napisy"),
+        _ => LocalizationService.Instance.T("Inne")
     };
 }

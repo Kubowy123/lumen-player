@@ -9,6 +9,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.App.ViewModels;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 
@@ -279,10 +280,10 @@ public partial class MainWindow : Window
     {
         _startupUpdate = update;
         _startupUpdateDismissed = false;
-        UpdateBannerTitle.Text = $"Dostępna aktualizacja {update.Version}";
+        UpdateBannerTitle.Text = LocalizationService.Instance.F("Dostępna aktualizacja {0}", update.Version);
         UpdateBannerDetail.Text =
-            $"Masz {AppInfo.VersionDisplay}. Kliknij „Zainstaluj” — Lumen uruchomi się ponownie.";
-        UpdateBannerInstallButton.Content = "Zainstaluj";
+            LocalizationService.Instance.F("Masz {0}. Kliknij „Zainstaluj” — Lumen uruchomi się ponownie.", AppInfo.VersionDisplay);
+        UpdateBannerInstallButton.Content = LocalizationService.Instance.T("Zainstaluj");
         UpdateBannerInstallButton.IsEnabled = true;
         UpdateBannerCloseButton.IsEnabled = true;
         UpdateBannerProgress.IsIndeterminate = false;
@@ -315,20 +316,20 @@ public partial class MainWindow : Window
         UpdateBannerCloseButton.IsEnabled = false;
         UpdateBannerProgress.Value = 0;
         UpdateBannerProgress.Visibility = Visibility.Visible;
-        UpdateBannerTitle.Text = $"Pobieranie aktualizacji {update.Version}…";
-        UpdateBannerDetail.Text = "Pobieranie…";
+        UpdateBannerTitle.Text = LocalizationService.Instance.F("Pobieranie aktualizacji {0}…", update.Version);
+        UpdateBannerDetail.Text = LocalizationService.Instance.T("Pobieranie…");
 
         try
         {
             var progress = new Progress<double>(value =>
             {
                 UpdateBannerProgress.Value = value * 100;
-                UpdateBannerDetail.Text = $"Pobieranie… {value:P0}";
+                UpdateBannerDetail.Text = LocalizationService.Instance.F("Pobieranie… {0}", value.ToString("P0"));
             });
 
             var installerPath = await _services.Updates.DownloadInstallerAsync(update, progress);
-            UpdateBannerTitle.Text = "Instalowanie aktualizacji…";
-            UpdateBannerDetail.Text = "Lumen zostanie zamknięty i uruchomi się ponownie.";
+            UpdateBannerTitle.Text = LocalizationService.Instance.T("Instalowanie aktualizacji…");
+            UpdateBannerDetail.Text = LocalizationService.Instance.T("Lumen zostanie zamknięty i uruchomi się ponownie.");
             UpdateBannerProgress.IsIndeterminate = true;
 
             _services.SaveSettings();
@@ -341,11 +342,11 @@ public partial class MainWindow : Window
             _startupUpdateBusy = false;
             UpdateBannerProgress.IsIndeterminate = false;
             UpdateBannerProgress.Visibility = Visibility.Collapsed;
-            UpdateBannerInstallButton.Content = "Spróbuj ponownie";
+            UpdateBannerInstallButton.Content = LocalizationService.Instance.T("Spróbuj ponownie");
             UpdateBannerInstallButton.IsEnabled = true;
             UpdateBannerCloseButton.IsEnabled = true;
-            UpdateBannerTitle.Text = "Nie udało się pobrać aktualizacji";
-            UpdateBannerDetail.Text = "Sprawdź połączenie z internetem i spróbuj ponownie.";
+            UpdateBannerTitle.Text = LocalizationService.Instance.T("Nie udało się pobrać aktualizacji");
+            UpdateBannerDetail.Text = LocalizationService.Instance.T("Sprawdź połączenie z internetem i spróbuj ponownie.");
         }
     }
 
@@ -357,6 +358,37 @@ public partial class MainWindow : Window
         {
             await _vm.ApplySettingsAsync(model);
         }
+    }
+
+    private void LanguageButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { ContextMenu: { } menu } button)
+        {
+            return;
+        }
+
+        menu.PlacementTarget = button;
+        menu.Placement = PlacementMode.Bottom;
+        menu.IsOpen = true;
+    }
+
+    private void LanguageMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: string tag })
+        {
+            return;
+        }
+
+        var language = LocalizationService.Parse(tag);
+        if (LocalizationService.Instance.SelectedLanguage == language)
+        {
+            return;
+        }
+
+        LocalizationService.Instance.SetLanguage(language);
+        _services.Settings.UiLanguage = LocalizationService.ToStorage(language);
+        _services.SaveSettings();
+        _vm.RefreshLocalization();
     }
 
     // ---------------------------------------------------------------
@@ -521,7 +553,7 @@ public partial class MainWindow : Window
             SidePanel.Visibility = Visibility.Collapsed;
             SidePanel.Width = 0;
             RefreshUpdateBannerVisibility();
-            _vm.ShowToast("Tryb mini playera — Ctrl+M przywraca pełne okno", osd: false);
+            _vm.ShowToast(LocalizationService.Instance.T("Tryb mini playera — Ctrl+M przywraca pełne okno"), osd: false);
         }
         else
         {
@@ -699,7 +731,9 @@ public partial class MainWindow : Window
     private void UpdateMaximizeGlyph()
     {
         MaximizeGlyph.Text = WindowState == WindowState.Maximized ? "\uE923" : "\uE922";
-        MaximizeGlyph.ToolTip = WindowState == WindowState.Maximized ? "Przywróć" : "Maksymalizuj";
+        MaximizeGlyph.ToolTip = WindowState == WindowState.Maximized
+            ? LocalizationService.Instance.T("Przywróć")
+            : LocalizationService.Instance.T("Maksymalizuj");
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e)

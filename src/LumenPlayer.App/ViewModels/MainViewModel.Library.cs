@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using Microsoft.Win32;
@@ -97,13 +98,13 @@ public sealed partial class MainViewModel
             var loaded = await LoadPlaylistDocumentAsync(document, entry.FilePath, autoResume: true);
             if (loaded)
             {
-                ShowToast($"Wczytano playlistę: {entry.Name}");
+                ShowToast(LocalizationService.Instance.F("Wczytano playlistę: {0}", entry.Name));
             }
         }
         catch (Exception ex)
         {
             _logger.Error($"Nie udało się wczytać playlisty '{entry.Name}'.", ex);
-            ShowToast("Nie udało się wczytać playlisty.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się wczytać playlisty."), osd: false);
         }
     }
 
@@ -411,7 +412,7 @@ public sealed partial class MainViewModel
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Otwórz plik multimedialny",
+            Title = LocalizationService.Instance.T("Otwórz plik multimedialny"),
             Filter = SupportedFormats.MediaFilter,
             Multiselect = true,
             InitialDirectory = Directory.Exists(Settings.LastDirectory)
@@ -427,7 +428,7 @@ public sealed partial class MainViewModel
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Dodaj pliki do playlisty",
+            Title = LocalizationService.Instance.T("Dodaj pliki do playlisty"),
             Filter = SupportedFormats.MediaFilter,
             Multiselect = true,
             InitialDirectory = Directory.Exists(Settings.LastDirectory)
@@ -443,7 +444,7 @@ public sealed partial class MainViewModel
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Dodaj folder do playlisty",
+            Title = LocalizationService.Instance.T("Dodaj folder do playlisty"),
             InitialDirectory = Directory.Exists(Settings.LastDirectory)
                 ? Settings.LastDirectory
                 : Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),
@@ -512,7 +513,7 @@ public sealed partial class MainViewModel
 
             if (unique.Count == 0)
             {
-                ShowToast("Nie znaleziono plików multimedialnych.", osd: false);
+                ShowToast(LocalizationService.Instance.T("Nie znaleziono plików multimedialnych."), osd: false);
                 return;
             }
 
@@ -552,12 +553,14 @@ public sealed partial class MainViewModel
                 }
             }
 
-            ShowToast($"Dodano {unique.Count} {(unique.Count == 1 ? "plik" : "plików")} do playlisty", osd: false);
+            ShowToast(LocalizationService.Instance.F(
+                unique.Count == 1 ? "Dodano {0} plik do playlisty" : "Dodano {0} plików do playlisty",
+                unique.Count), osd: false);
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się dodać plików do playlisty.", ex);
-            ShowToast("Nie udało się dodać plików do playlisty.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się dodać plików do playlisty."), osd: false);
         }
     }
 
@@ -647,13 +650,13 @@ public sealed partial class MainViewModel
     {
         if (Playlist.Count == 0)
         {
-            ShowToast("Playlista jest pusta.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Playlista jest pusta."), osd: false);
             return;
         }
 
         var dialog = new SaveFileDialog
         {
-            Title = "Zapisz playlistę",
+            Title = LocalizationService.Instance.T("Zapisz playlistę"),
             Filter = SupportedFormats.PlaylistFilter,
             DefaultExt = ".lumenplaylist",
             InitialDirectory = _services.Paths.PlaylistsDirectory,
@@ -682,12 +685,12 @@ public sealed partial class MainViewModel
                 OnPropertyChanged(nameof(ActivePlaylistName));
             }
 
-            ShowToast($"Zapisano playlistę: {Path.GetFileName(dialog.FileName)}");
+            ShowToast(LocalizationService.Instance.F("Zapisano playlistę: {0}", Path.GetFileName(dialog.FileName)));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się zapisać playlisty.", ex);
-            ShowToast("Nie udało się zapisać playlisty.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się zapisać playlisty."), osd: false);
         }
 
         await Task.CompletedTask;
@@ -697,7 +700,7 @@ public sealed partial class MainViewModel
     {
         if (Playlist.Count == 0)
         {
-            ShowToast("Playlista jest pusta.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Playlista jest pusta."), osd: false);
             return;
         }
 
@@ -724,12 +727,12 @@ public sealed partial class MainViewModel
             PersistActivePlaylistDocument();
             RefreshPlaylistLibrary();
             OnPropertyChanged(nameof(ActivePlaylistName));
-            ShowToast($"Zapisano playlistę w bibliotece: {name}");
+            ShowToast(LocalizationService.Instance.F("Zapisano playlistę w bibliotece: {0}", name));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się zapisać playlisty w bibliotece.", ex);
-            ShowToast("Nie udało się zapisać playlisty w bibliotece.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się zapisać playlisty w bibliotece."), osd: false);
         }
 
         await Task.CompletedTask;
@@ -739,7 +742,7 @@ public sealed partial class MainViewModel
     {
         if (_playlistSources.Count == 0)
         {
-            ShowToast("Ta playlista nie ma folderu źródłowego do odświeżenia.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Ta playlista nie ma folderu źródłowego do odświeżenia."), osd: false);
             return;
         }
 
@@ -748,7 +751,7 @@ public sealed partial class MainViewModel
             var result = PlaylistSourceRefresher.Refresh(Playlist, _playlistSources);
             if (!result.HasSources)
             {
-                ShowToast("Brak folderów źródłowych do odświeżenia.", osd: false);
+                ShowToast(LocalizationService.Instance.T("Brak folderów źródłowych do odświeżenia."), osd: false);
                 return;
             }
 
@@ -765,12 +768,12 @@ public sealed partial class MainViewModel
                 : Playlist.FirstOrDefault(i => !i.IsMissing) ?? Playlist.FirstOrDefault();
 
             OnPlaylistChanged();
-            ShowToast($"Odświeżono playlistę: +{result.Added}, −{result.Removed}");
+            ShowToast(LocalizationService.Instance.F("Odświeżono playlistę: +{0}, −{1}", result.Added, result.Removed));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się odświeżyć playlisty.", ex);
-            ShowToast("Nie udało się odświeżyć playlisty.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się odświeżyć playlisty."), osd: false);
         }
 
         await Task.CompletedTask;
@@ -780,7 +783,7 @@ public sealed partial class MainViewModel
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Otwórz playlistę",
+            Title = LocalizationService.Instance.T("Otwórz playlistę"),
             Filter = SupportedFormats.PlaylistFilter,
             Multiselect = false,
             InitialDirectory = Directory.Exists(Settings.LastDirectory)
@@ -797,12 +800,12 @@ public sealed partial class MainViewModel
                 ? PlaylistFileService.LoadDocument(libraryPath)
                 : document;
             await LoadPlaylistDocumentAsync(libraryDocument, libraryPath, autoResume: true);
-            ShowToast($"Wczytano playlistę ({Playlist.Count} pozycji)");
+            ShowToast(LocalizationService.Instance.F("Wczytano playlistę ({0} pozycji)", Playlist.Count));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się wczytać playlisty.", ex);
-            ShowToast("Nie udało się wczytać playlisty.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się wczytać playlisty."), osd: false);
         }
     }
 
@@ -846,14 +849,14 @@ public sealed partial class MainViewModel
         if (entry is null) return;
         await _services.History.RemoveAsync(entry.Path);
         await RefreshHistoryAsync();
-        ShowToast("Usunięto wpis z historii", osd: false);
+        ShowToast(LocalizationService.Instance.T("Usunięto wpis z historii"), osd: false);
     }
 
     public async Task ClearHistoryAsync()
     {
         await _services.History.ClearAsync();
         await RefreshHistoryAsync();
-        ShowToast("Historia odtwarzania wyczyszczona", osd: false);
+        ShowToast(LocalizationService.Instance.T("Historia odtwarzania wyczyszczona"), osd: false);
     }
 
     // ---------------- Zrzuty ekranu ----------------
@@ -882,7 +885,7 @@ public sealed partial class MainViewModel
         if (entry is null) return;
         if (!File.Exists(entry.FilePath))
         {
-            ShowToast("Plik zrzutu już nie istnieje.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Plik zrzutu już nie istnieje."), osd: false);
             return;
         }
 
@@ -901,12 +904,12 @@ public sealed partial class MainViewModel
 
             _services.Screenshots.Remove(entry.FilePath);
             RefreshScreenshots();
-            ShowToast("Usunięto zrzut ekranu", osd: false);
+            ShowToast(LocalizationService.Instance.T("Usunięto zrzut ekranu"), osd: false);
         }
         catch (Exception ex)
         {
             _logger.Warn($"Nie udało się usunąć zrzutu: {ex.Message}");
-            ShowToast("Nie udało się usunąć zrzutu.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się usunąć zrzutu."), osd: false);
         }
     }
 
@@ -940,7 +943,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Warn($"Nie udało się otworzyć '{path}': {ex.Message}");
-            ShowToast("Nie udało się otworzyć pliku/folderu.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się otworzyć pliku/folderu."), osd: false);
         }
     }
 }

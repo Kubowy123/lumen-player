@@ -1,4 +1,5 @@
 using System.Globalization;
+using LumenPlayer.Core.Localization;
 
 namespace LumenPlayer.Core.Services;
 
@@ -68,20 +69,23 @@ public static class TimeFormatter
         var time = localDateTime.ToString("HH:mm", CultureInfo.InvariantCulture);
         if (date == today)
         {
-            return $"dziś, {time}";
+            return LocalizationService.Instance.F("dziś, {0}", time);
         }
 
         if (date == today.AddDays(-1))
         {
-            return $"wczoraj, {time}";
+            return LocalizationService.Instance.F("wczoraj, {0}", time);
         }
 
+        var culture = LocalizationService.Instance.IsEnglish
+            ? new CultureInfo("en-US")
+            : new CultureInfo("pl-PL");
         if (date.Year == today.Year)
         {
-            return localDateTime.ToString("d MMMM, HH:mm", new CultureInfo("pl-PL"));
+            return localDateTime.ToString("d MMMM, HH:mm", culture);
         }
 
-        return localDateTime.ToString("d MMMM yyyy, HH:mm", new CultureInfo("pl-PL"));
+        return localDateTime.ToString("d MMMM yyyy, HH:mm", culture);
     }
 
     public static bool TryParseTime(string? input, out double seconds)

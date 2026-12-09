@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Media;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Helpers;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Core.Transcription;
@@ -21,7 +22,9 @@ public sealed class HardwareOption
     public HardwareDecodingMode Mode { get; }
     public string Name { get; }
     public string Description { get; }
-    public override string ToString() => Name;
+    public string NameLocalized => LocalizationService.Instance.T(Name);
+    public string DescriptionLocalized => LocalizationService.Instance.T(Description);
+    public override string ToString() => NameLocalized;
 
     public static IReadOnlyList<HardwareOption> All { get; } =
     [
@@ -51,6 +54,8 @@ public sealed class ShortcutEditorViewModel : ObservableObject
     public string Category { get; }
     public string DisplayName { get; }
     public string DefaultGesture { get; }
+    public string CategoryLocalized => LocalizationService.Instance.T(Category);
+    public string DisplayNameLocalized => LocalizationService.Instance.T(DisplayName);
 
     public string Gesture
     {
@@ -91,6 +96,20 @@ public sealed class PriorityOption
 
     public string Value { get; }
     public string Display { get; }
+    public string DisplayLocalized => LocalizationService.Instance.T(Display);
+    public override string ToString() => DisplayLocalized;
+}
+
+public sealed class LanguageOption
+{
+    public LanguageOption(AppLanguage value, string display)
+    {
+        Value = value;
+        Display = display;
+    }
+
+    public AppLanguage Value { get; }
+    public string Display { get; }
     public override string ToString() => Display;
 }
 
@@ -106,6 +125,7 @@ public sealed class AccentPreset
     public string Name { get; }
     public string Hex { get; }
     public SolidColorBrush Brush { get; }
+    public string NameLocalized => LocalizationService.Instance.T(Name);
 }
 
 /// <summary>Lista rodzin czcionek dostępnych w systemie (leniwie, raz na proces).</summary>
@@ -174,6 +194,8 @@ public sealed class SettingsViewModel : ObservableObject
         PreTranscribeBeforePlayback = source.PreTranscribeBeforePlayback;
         LiveTranscriptionEnabled = source.LiveTranscriptionEnabled;
         AutoCheckForUpdates = source.AutoCheckForUpdates;
+        _selectedLanguage = LanguageOptions.FirstOrDefault(o => o.Value == LocalizationService.Parse(source.UiLanguage))
+                            ?? LanguageOptions[0];
 
         TranscriptionModelDirectory = source.TranscriptionModelDirectory;
         TranscriptionThreads = source.TranscriptionThreads;
@@ -284,8 +306,8 @@ public sealed class SettingsViewModel : ObservableObject
         ThemeService.CreateBrush(ThemeService.ParseColor(AccentColor, Colors.Orange));
 
     public string AccentValidationText => ThemeService.TryParseHex(AccentColor, out _)
-        ? "Format: #RRGGBB lub #AARRGGBB."
-        : "Nieprawidłowy kolor — użyj np. #FFB454.";
+        ? LocalizationService.Instance.T("Format: #RRGGBB lub #AARRGGBB.")
+        : LocalizationService.Instance.T("Nieprawidłowy kolor — użyj np. #FFB454.");
 
     /// <summary>Ustawia kolor akcentu z bieżących suwaków HSV (bez wpisywania HEX).</summary>
     public void SetAccentFromHsv(double hue, double saturation, double value)
@@ -469,6 +491,28 @@ public sealed class SettingsViewModel : ObservableObject
     public bool LiveTranscriptionEnabled { get; set; }
     public bool AutoCheckForUpdates { get; set; } = true;
 
+    // ---------------- Język interfejsu ----------------
+
+    public IReadOnlyList<LanguageOption> LanguageOptions { get; } =
+    [
+        new(AppLanguage.System, LocalizationService.Instance.T("Systemowy (eksperymentalny)")),
+        new(AppLanguage.Polish, LocalizationService.Instance.T("Polski")),
+        new(AppLanguage.English, LocalizationService.Instance.T("English"))
+    ];
+
+    private LanguageOption _selectedLanguage = null!;
+    public LanguageOption SelectedLanguage
+    {
+        get => _selectedLanguage;
+        set
+        {
+            if (value is not null)
+            {
+                SetProperty(ref _selectedLanguage, value);
+            }
+        }
+    }
+
     // ---------------- Wspólne ustawienia transkrypcji ----------------
 
     private TranscriptionLanguage _selectedTranscriptionLanguage = TranscriptionLanguageCatalog.All[0];
@@ -543,15 +587,15 @@ public sealed class SettingsViewModel : ObservableObject
         var model = _selectedTranscriptionModel;
         if (model is null)
         {
-            TranscriptionModelHint = $"Brak modeli whisper w folderze: {ResolvedModelsDirectory}";
+            TranscriptionModelHint = LocalizationService.Instance.F("Brak modeli whisper w folderze: {0}", ResolvedModelsDirectory);
             return;
         }
 
         TranscriptionModelHint = model.IsInstalled
-            ? $"{model.Name} · {TranscriptionModelInfo.FormatSize(model.SizeBytes)} · gotowy"
+            ? LocalizationService.Instance.F("{0} · {1} · gotowy", model.Name, TranscriptionModelInfo.FormatSize(model.SizeBytes))
             : model.DownloadUrl is null
-                ? $"Brak pliku modelu: {model.FileName}"
-                : $"Model {model.Name} nie jest pobrany ({model.SizeText}).";
+                ? LocalizationService.Instance.F("Brak pliku modelu: {0}", model.FileName)
+                : LocalizationService.Instance.F("Model {0} nie jest pobrany ({1}).", model.Name, model.SizeText);
     }
 
     public IReadOnlyList<ThemeOption> ThemeOptions => ThemeCatalog.All;
@@ -598,19 +642,19 @@ public sealed class SettingsViewModel : ObservableObject
         error = null;
         if (!ThemeService.TryParseHex(AccentColor, out _))
         {
-            error = "Kolor akcentu jest nieprawidłowy. Użyj formatu #RRGGBB lub #AARRGGBB.";
+            error = LocalizationService.Instance.T("Kolor akcentu jest nieprawidłowy. Użyj formatu #RRGGBB lub #AARRGGBB.");
             return false;
         }
 
         if (SelectedTheme is null)
         {
-            error = "Wybierz motyw kolorystyczny.";
+            error = LocalizationService.Instance.T("Wybierz motyw kolorystyczny.");
             return false;
         }
 
         if (string.IsNullOrWhiteSpace(UiFontFamily))
         {
-            error = "Wybierz rodzinę czcionki interfejsu.";
+            error = LocalizationService.Instance.T("Wybierz rodzinę czcionki interfejsu.");
             return false;
         }
 
@@ -620,17 +664,18 @@ public sealed class SettingsViewModel : ObservableObject
             shortcut.Error = null;
             if (!Infrastructure.ShortcutFormatter.TryParse(shortcut.Gesture, out var parsed) || parsed is not { } gesture)
             {
-                shortcut.Error = "Nieprawidłowy skrót";
-                error = $"Skrót „{shortcut.DisplayName}” jest nieprawidłowy.";
+                shortcut.Error = LocalizationService.Instance.T("Nieprawidłowy skrót");
+                error = LocalizationService.Instance.F("Skrót „{0}” jest nieprawidłowy.", shortcut.DisplayName);
                 return false;
             }
 
             var canonical = Infrastructure.ShortcutFormatter.ToStorage(gesture.Key, gesture.Modifiers);
             if (used.TryGetValue(canonical, out var conflict))
             {
-                shortcut.Error = $"Konflikt z „{conflict.DisplayName}”";
-                conflict.Error = $"Konflikt z „{shortcut.DisplayName}”";
-                error = $"Skrót {Infrastructure.ShortcutFormatter.Format(gesture)} jest przypisany do kilku akcji.";
+                shortcut.Error = LocalizationService.Instance.F("Konflikt z „{0}”", conflict.DisplayName);
+                conflict.Error = LocalizationService.Instance.F("Konflikt z „{0}”", shortcut.DisplayName);
+                error = LocalizationService.Instance.F("Skrót {0} jest przypisany do kilku akcji.",
+                    Infrastructure.ShortcutFormatter.Format(gesture));
                 return false;
             }
 
@@ -672,6 +717,7 @@ public sealed class SettingsViewModel : ObservableObject
         target.PreTranscribeBeforePlayback = PreTranscribeBeforePlayback;
         target.LiveTranscriptionEnabled = LiveTranscriptionEnabled;
         target.AutoCheckForUpdates = AutoCheckForUpdates;
+        target.UiLanguage = LocalizationService.ToStorage(SelectedLanguage?.Value ?? AppLanguage.System);
         target.TranscriptionModel = SelectedTranscriptionModel?.FileName ?? target.TranscriptionModel;
         target.TranscriptionLanguage = SelectedTranscriptionLanguage?.Code ?? "auto";
         target.TranscriptionModelDirectory = TranscriptionModelDirectory ?? string.Empty;

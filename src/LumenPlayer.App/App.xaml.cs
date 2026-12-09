@@ -2,6 +2,7 @@
 using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.App.ViewModels;
+using LumenPlayer.Core.Localization;
 
 namespace LumenPlayer.App;
 
@@ -44,6 +45,7 @@ public partial class App : Application
             return;
         }
 
+        LocalizationService.Instance.Initialize(LocalizationService.Parse(_services.Settings.UiLanguage));
         ThemeService.Apply(_services.Settings);
 
         var startupFiles = e.Args
@@ -62,8 +64,9 @@ public partial class App : Application
         e.Handled = true;
 
         var owner = MainWindow;
-        var message = $"Wystąpił nieoczekiwany błąd:\n{e.Exception.Message}\n\n" +
-                      "Szczegóły zapisano w dzienniku aplikacji.";
+        var message = LocalizationService.Instance.F(
+                          "Wystąpił nieoczekiwany błąd: {0}\n\nSzczegóły zapisano w dzienniku aplikacji.",
+                          e.Exception.Message);
         if (owner is null)
         {
             MessageBox.Show(message, AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);

@@ -1,3 +1,5 @@
+using LumenPlayer.Core.Localization;
+
 namespace LumenPlayer.Core.Models;
 
 public sealed class EqPreset
@@ -8,7 +10,9 @@ public sealed class EqPreset
     public double[] Frequencies { get; set; } = EqPresetLibrary.DefaultFrequencies.ToArray();
     public bool IsBuiltIn { get; set; }
 
-    public override string ToString() => Name;
+    public string DisplayName => LocalizationService.Instance.T(Name);
+
+    public override string ToString() => DisplayName;
 
     public EqPreset Clone() => new()
     {

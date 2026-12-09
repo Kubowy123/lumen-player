@@ -4,6 +4,7 @@ using System.Net.Http;
 using System.Text;
 using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Core.Transcription;
@@ -54,10 +55,10 @@ public sealed partial class MainViewModel
     private bool _transcriptionActive;
     private bool _transcriptionBusy;
     private bool _transcriptionWarning;
-    private string _transcriptionStatusText = "Wyłączona";
-    private string _transcriptionDetailText = "Transkrypcja mowy z odtwarzanego materiału.";
+    private string _transcriptionStatusText = LocalizationService.Instance.T("Wyłączona");
+    private string _transcriptionDetailText = LocalizationService.Instance.T("Transkrypcja mowy z odtwarzanego materiału.");
     private string _transcriptionLagText = string.Empty;
-    private string _transcriptionPreview = "Tekst pojawi się tutaj podczas odtwarzania.";
+    private string _transcriptionPreview = LocalizationService.Instance.T("Tekst pojawi się tutaj podczas odtwarzania.");
     private int _transcriptionSegmentCount;
     private int _transcriptionQueueLength;
     private double _transcriptionRealtimeFactor;
@@ -165,12 +166,14 @@ public sealed partial class MainViewModel
     }
 
     public string TranscriptionSegmentCountText =>
-        _transcriptionSegmentCount == 0 ? "brak fragmentów" : $"{_transcriptionSegmentCount} fragmentów";
+        _transcriptionSegmentCount == 0
+            ? LocalizationService.Instance.T("brak fragmentów")
+            : LocalizationService.Instance.F("{0} fragmentów", _transcriptionSegmentCount);
 
     public string TranscriptionRealtimeText =>
         _transcriptionRealtimeFactor <= 0
             ? string.Empty
-            : $"whisper: {_transcriptionRealtimeFactor:0.00}× czasu mowy";
+            : $"whisper: {_transcriptionRealtimeFactor:0.00}× {LocalizationService.Instance.T("czasu mowy")}";
 
     public string TranscriptionModelHint
     {
@@ -224,7 +227,9 @@ public sealed partial class MainViewModel
             if (_transcription is { IsRunning: true })
             {
                 Observe(_transcription.ChangeLanguageAsync(value.Code));
-                TranscriptionDetailText = $"Język: {value.Display} · zmiana zastosowana od kolejnego fragmentu.";
+                TranscriptionDetailText = LocalizationService.Instance.F(
+                    "Język: {0} · zmiana zastosowana od kolejnego fragmentu.",
+                    value.DisplayLocalized);
             }
         }
     }
@@ -441,8 +446,8 @@ public sealed partial class MainViewModel
         else
         {
             await StopLiveTranscriptionSessionAsync(restoreSelection: true);
-            TranscriptionStatusText = "Wyłączona";
-            TranscriptionDetailText = "Transkrypcja mowy z odtwarzanego materiału.";
+            TranscriptionStatusText = LocalizationService.Instance.T("Wyłączona");
+            TranscriptionDetailText = LocalizationService.Instance.T("Transkrypcja mowy z odtwarzanego materiału.");
             TranscriptionLagText = string.Empty;
             IsTranscriptionWarning = false;
         }
@@ -457,7 +462,7 @@ public sealed partial class MainViewModel
 
         if (_transcription is null || _currentPath is null || !HasMedia || _engine is not { IsRunning: true })
         {
-            ShowToast("Otwórz materiał, aby uruchomić transkrypcję.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Otwórz materiał, aby uruchomić transkrypcję."), osd: false);
             await SetTranscriptionEnabledSilentlyAsync(false);
             return;
         }
@@ -466,7 +471,7 @@ public sealed partial class MainViewModel
         if (model is not { IsInstalled: true })
         {
             UpdateTranscriptionModelHint();
-            ShowToast("Brak modelu whisper — pobierz model w panelu Napisy.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Brak modelu whisper — pobierz model w panelu Napisy."), osd: false);
             await SetTranscriptionEnabledSilentlyAsync(false);
             return;
         }
@@ -474,10 +479,10 @@ public sealed partial class MainViewModel
         var workerPath = TranscriptionRuntimeLocator.FindWhisperWorker();
         if (workerPath is null)
         {
-            TranscriptionStatusText = "Brak silnika";
+            TranscriptionStatusText = LocalizationService.Instance.T("Brak silnika");
             TranscriptionDetailText =
-                "Nie znaleziono runtime\\whisper\\lumen-whisper.exe. Uruchom scripts/fetch-whisper.ps1.";
-            ShowToast("Brak silnika whisper.cpp.", osd: false);
+                LocalizationService.Instance.T("Nie znaleziono runtime\\whisper\\lumen-whisper.exe. Uruchom scripts/fetch-whisper.ps1.");
+            ShowToast(LocalizationService.Instance.T("Brak silnika whisper.cpp."), osd: false);
             await SetTranscriptionEnabledSilentlyAsync(false);
             return;
         }
@@ -485,19 +490,19 @@ public sealed partial class MainViewModel
         var ffmpegPath = TranscriptionRuntimeLocator.FindFfmpeg();
         if (ffmpegPath is null)
         {
-            TranscriptionStatusText = "Brak ffmpeg";
+            TranscriptionStatusText = LocalizationService.Instance.T("Brak ffmpeg");
             TranscriptionDetailText =
-                "Nie znaleziono ffmpeg.exe (runtime\\ffmpeg lub tools\\ffmpeg.exe).";
-            ShowToast("Brak ffmpeg do odczytu audio.", osd: false);
+                LocalizationService.Instance.T("Nie znaleziono ffmpeg.exe (runtime\\ffmpeg lub tools\\ffmpeg.exe).");
+            ShowToast(LocalizationService.Instance.T("Brak ffmpeg do odczytu audio."), osd: false);
             await SetTranscriptionEnabledSilentlyAsync(false);
             return;
         }
 
         if (TranscriptionAudioTracks.Count == 0)
         {
-            TranscriptionStatusText = "Brak ścieżki audio";
-            TranscriptionDetailText = "Ten materiał nie zawiera dźwięku, więc nie ma czego transkrybować.";
-            ShowToast("Materiał nie ma ścieżki audio.", osd: false);
+            TranscriptionStatusText = LocalizationService.Instance.T("Brak ścieżki audio");
+            TranscriptionDetailText = LocalizationService.Instance.T("Ten materiał nie zawiera dźwięku, więc nie ma czego transkrybować.");
+            ShowToast(LocalizationService.Instance.T("Materiał nie ma ścieżki audio."), osd: false);
             await SetTranscriptionEnabledSilentlyAsync(false);
             return;
         }
@@ -508,8 +513,8 @@ public sealed partial class MainViewModel
             await StopLiveTranscriptionSessionAsync(restoreSelection: true);
 
             IsTranscriptionActive = true;
-            TranscriptionStatusText = "Uruchamianie…";
-            TranscriptionDetailText = "Wczytywanie modelu whisper…";
+            TranscriptionStatusText = LocalizationService.Instance.T("Uruchamianie…");
+            TranscriptionDetailText = LocalizationService.Instance.T("Wczytywanie modelu whisper…");
             TranscriptionLagText = string.Empty;
             IsTranscriptionWarning = false;
 
@@ -551,18 +556,21 @@ public sealed partial class MainViewModel
 
             await _transcription.StartAsync(options, GetPlaybackSnapshot);
             _transcriptionTimer?.Start();
-            TranscriptionStatusText = "Nasłuchiwanie…";
-            TranscriptionDetailText = $"Model: {model.Name} · język: {SelectedTranscriptionLanguage.Display}";
-            ShowToast("Live Transcription włączona");
+            TranscriptionStatusText = LocalizationService.Instance.T("Nasłuchiwanie…");
+            TranscriptionDetailText = LocalizationService.Instance.F(
+                "Model: {0} · język: {1}",
+                LocalizationService.Instance.T(model.Name),
+                SelectedTranscriptionLanguage.DisplayLocalized);
+            ShowToast(LocalizationService.Instance.T("Live Transcription włączona"));
         }
         catch (Exception ex)
         {
             _logger.Error("Live Transcription: nie udało się uruchomić.", ex);
-            TranscriptionStatusText = "Błąd";
+            TranscriptionStatusText = LocalizationService.Instance.T("Błąd");
             TranscriptionDetailText = ex.Message;
             IsTranscriptionActive = false;
             IsTranscriptionWarning = true;
-            ShowToast($"Nie udało się uruchomić transkrypcji: {ex.Message}", osd: false);
+            ShowToast(LocalizationService.Instance.F("Nie udało się uruchomić transkrypcji: {0}", ex.Message), osd: false);
             await SetTranscriptionEnabledSilentlyAsync(false);
         }
         finally
@@ -643,7 +651,7 @@ public sealed partial class MainViewModel
             _liveSubtitlePath = null;
             _liveSubtitleMediaPath = null;
             _liveSubtitleAdded = false;
-            TranscriptionPreview = "Tekst pojawi się tutaj podczas odtwarzania.";
+            TranscriptionPreview = LocalizationService.Instance.T("Tekst pojawi się tutaj podczas odtwarzania.");
             TranscriptionSegmentCount = 0;
             _transcriptionRealtimeFactor = 0;
             OnPropertyChanged(nameof(TranscriptionRealtimeText));
@@ -664,8 +672,8 @@ public sealed partial class MainViewModel
         await StopLiveTranscriptionSessionAsync(restoreSelection: true);
         if (_liveTranscriptionEnabled)
         {
-            TranscriptionStatusText = "Oczekiwanie na materiał";
-            TranscriptionDetailText = "Transkrypcja wznowi się po otwarciu materiału.";
+            TranscriptionStatusText = LocalizationService.Instance.T("Oczekiwanie na materiał");
+            TranscriptionDetailText = LocalizationService.Instance.T("Transkrypcja wznowi się po otwarciu materiału.");
         }
     }
 
@@ -765,7 +773,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Warn($"Live Transcription: nie można dodać napisów do mpv: {ex.Message}");
-            ShowToast("Nie udało się dodać napisów Live Transcription.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie udało się dodać napisów Live Transcription."), osd: false);
         }
     }
 
@@ -797,7 +805,7 @@ public sealed partial class MainViewModel
         }
 
         return parts.Count == 0
-            ? "Nasłuchiwanie mowy…"
+            ? LocalizationService.Instance.T("Nasłuchiwanie mowy…")
             : string.Join(' ', parts);
     }
 
@@ -816,11 +824,13 @@ public sealed partial class MainViewModel
 
         TranscriptionStatusText = status.State switch
         {
-            LiveTranscriptionState.Starting => "Uruchamianie…",
-            LiveTranscriptionState.Running => status.IsWorking ? "Analiza mowy…" : "Nasłuchiwanie…",
-            LiveTranscriptionState.Completed => "Zakończono materiał",
-            LiveTranscriptionState.Error => "Błąd transkrypcji",
-            _ => "Wyłączona"
+            LiveTranscriptionState.Starting => LocalizationService.Instance.T("Uruchamianie…"),
+            LiveTranscriptionState.Running => status.IsWorking
+                ? LocalizationService.Instance.T("Analiza mowy…")
+                : LocalizationService.Instance.T("Nasłuchiwanie…"),
+            LiveTranscriptionState.Completed => LocalizationService.Instance.T("Zakończono materiał"),
+            LiveTranscriptionState.Error => LocalizationService.Instance.T("Błąd transkrypcji"),
+            _ => LocalizationService.Instance.T("Wyłączona")
         };
 
         if (status.State == LiveTranscriptionState.Completed)
@@ -833,24 +843,24 @@ public sealed partial class MainViewModel
         if (status.State == LiveTranscriptionState.Error)
         {
             IsTranscriptionWarning = true;
-            TranscriptionDetailText = status.Message ?? "Transkrypcja została zatrzymana.";
+            TranscriptionDetailText = status.Message ?? LocalizationService.Instance.T("Transkrypcja została zatrzymana.");
             TranscriptionLagText = string.Empty;
             return;
         }
 
         var language = string.IsNullOrWhiteSpace(status.Language)
-            ? SelectedTranscriptionLanguage.Display
+            ? SelectedTranscriptionLanguage.DisplayLocalized
             : TranscriptionLanguageCatalog.DisplayName(status.Language);
 
         var detail = new StringBuilder();
-        detail.Append("Język: ").Append(language);
+        detail.Append(LocalizationService.Instance.T("Język: ")).Append(language);
         detail.Append(" · ").Append(TranscriptionSegmentCountText);
         if (status.State is LiveTranscriptionState.Running or LiveTranscriptionState.Starting)
         {
-            detail.Append(" · kolejka: ").Append(status.QueueLength);
+            detail.Append(LocalizationService.Instance.T(" · kolejka: ")).Append(status.QueueLength);
             if (status.DroppedWindows > 0)
             {
-                detail.Append(" · pominięte: ").Append(status.DroppedWindows);
+                detail.Append(LocalizationService.Instance.T(" · pominięte: ")).Append(status.DroppedWindows);
             }
         }
 
@@ -860,7 +870,8 @@ public sealed partial class MainViewModel
         var lagVisible = status.State == LiveTranscriptionState.Running && lag >= 1.0;
         IsTranscriptionWarning = lagVisible && lag >= 4.0;
         TranscriptionLagText = lagVisible
-            ? $"Opóźnienie napisów: {lag:0.0} s" + (lag >= 4.0 ? " — analiza nie nadąża" : string.Empty)
+            ? LocalizationService.Instance.F("Opóźnienie napisów: {0:0.0} s", lag) +
+              (lag >= 4.0 ? LocalizationService.Instance.T(" — analiza nie nadąża") : string.Empty)
             : string.Empty;
     }
 
@@ -868,11 +879,11 @@ public sealed partial class MainViewModel
     {
         Ui(() =>
         {
-            TranscriptionStatusText = "Błąd transkrypcji";
+            TranscriptionStatusText = LocalizationService.Instance.T("Błąd transkrypcji");
             TranscriptionDetailText = message;
             IsTranscriptionWarning = true;
             IsTranscriptionActive = false;
-            ShowToast($"Transkrypcja zatrzymana: {message}", osd: false);
+            ShowToast(LocalizationService.Instance.F("Transkrypcja zatrzymana: {0}", message), osd: false);
         });
     }
 
@@ -924,7 +935,7 @@ public sealed partial class MainViewModel
         var snapshot = _transcription?.Snapshot ?? TranscriptSnapshot.Empty;
         if (snapshot.Segments.Count == 0)
         {
-            ShowToast("Brak rozpoznanego tekstu do zapisania.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Brak rozpoznanego tekstu do zapisania."), osd: false);
             return;
         }
 
@@ -932,12 +943,12 @@ public sealed partial class MainViewModel
         var baseName = Path.GetFileNameWithoutExtension(_currentPath ?? "transkrypcja");
         var dialog = new SaveFileDialog
         {
-            Title = "Zapisz transkrypcję",
+            Title = LocalizationService.Instance.T("Zapisz transkrypcję"),
             Filter = format switch
             {
-                SubtitleFormat.Srt => "Napisy SRT (*.srt)|*.srt",
-                SubtitleFormat.Vtt => "Napisy WebVTT (*.vtt)|*.vtt",
-                _ => "Tekst (*.txt)|*.txt"
+                SubtitleFormat.Srt => LocalizationService.Instance.T("Napisy SRT (*.srt)|*.srt"),
+                SubtitleFormat.Vtt => LocalizationService.Instance.T("Napisy WebVTT (*.vtt)|*.vtt"),
+                _ => LocalizationService.Instance.T("Tekst (*.txt)|*.txt")
             },
             DefaultExt = extension.TrimStart('.'),
             AddExtension = true,
@@ -952,12 +963,12 @@ public sealed partial class MainViewModel
         try
         {
             SubtitleExporter.Save(dialog.FileName, snapshot.Segments, format);
-            ShowToast($"Zapisano transkrypcję: {Path.GetFileName(dialog.FileName)}");
+            ShowToast(LocalizationService.Instance.F("Zapisano transkrypcję: {0}", Path.GetFileName(dialog.FileName)));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się zapisać transkrypcji.", ex);
-            ShowToast($"Nie udało się zapisać: {ex.Message}", osd: false);
+            ShowToast(LocalizationService.Instance.F("Nie udało się zapisać: {0}", ex.Message), osd: false);
         }
 
         await Task.CompletedTask;
@@ -976,7 +987,7 @@ public sealed partial class MainViewModel
 
         if (model.IsInstalled)
         {
-            ShowToast("Model jest już pobrany.");
+            ShowToast(LocalizationService.Instance.T("Model jest już pobrany."));
             return;
         }
 
@@ -987,7 +998,7 @@ public sealed partial class MainViewModel
 
         IsModelDownloading = true;
         ModelDownloadProgress = 0;
-        ModelDownloadText = "Łączenie…";
+        ModelDownloadText = LocalizationService.Instance.T("Łączenie…");
         try
         {
             using var response = await ModelClient.GetAsync(
@@ -1028,7 +1039,7 @@ public sealed partial class MainViewModel
             Ui(() =>
             {
                 RefreshTranscriptionModels(model.FileName);
-                ShowToast($"Pobrano model {model.Name}");
+                ShowToast(LocalizationService.Instance.F("Pobrano model {0}", LocalizationService.Instance.T(model.Name)));
             });
         }
         catch (Exception ex)
@@ -1043,7 +1054,7 @@ public sealed partial class MainViewModel
                 // Plik tymczasowy można usunąć później.
             }
 
-            Ui(() => ShowToast($"Nie udało się pobrać modelu: {ex.Message}", osd: false));
+            Ui(() => ShowToast(LocalizationService.Instance.F("Nie udało się pobrać modelu: {0}", ex.Message), osd: false));
         }
         finally
         {

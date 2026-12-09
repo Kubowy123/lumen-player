@@ -14,6 +14,9 @@ public sealed class AppSettings
     public double AudioDelaySeconds { get; set; }
     public HardwareDecodingMode HardwareDecoding { get; set; } = HardwareDecodingMode.AutoSafe;
 
+    // Język interfejsu: "system", "pl" lub "en"
+    public string UiLanguage { get; set; } = "system";
+
     // Zachowanie
     public bool ResumePlayback { get; set; } = true;
     public bool AutoLoadSubtitles { get; set; }

@@ -48,7 +48,7 @@ public sealed class AudioTrackViewModel : ObservableObject
             if (!string.IsNullOrWhiteSpace(Language)) parts.Add(Language.ToUpperInvariant());
             if (!string.IsNullOrWhiteSpace(Codec)) parts.Add(Codec);
             if (!string.IsNullOrWhiteSpace(Channels)) parts.Add(Channels);
-            if (IsDefault) parts.Add("domyślna");
+            if (IsDefault) parts.Add(LumenPlayer.Core.Localization.LocalizationService.Instance.T("domyślna"));
             return string.Join(" · ", parts);
         }
     }

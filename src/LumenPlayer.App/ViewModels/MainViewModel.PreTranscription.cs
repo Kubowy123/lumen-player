@@ -1,5 +1,6 @@
 using System.Windows.Input;
 using LumenPlayer.App.Infrastructure;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Transcription;
 using LumenPlayer.Engine.Transcription;
@@ -21,7 +22,7 @@ public sealed partial class MainViewModel
     private bool _preTranscriptionIndeterminate;
     private double _preTranscriptionProgress;
     private string _preTranscriptionStatusText = "Gotowe do przygotowania";
-    private string _preTranscriptionDetailText = "Napisy z całego materiału można przygotować przed odtwarzaniem.";
+    private string _preTranscriptionDetailText = LocalizationService.Instance.T("Napisy z całego materiału można przygotować przed odtwarzaniem.");
     private string _preTranscriptionPreview = string.Empty;
     private int _preTranscriptionSegmentCount;
     private string? _preSubtitlePath;
@@ -98,31 +99,31 @@ public sealed partial class MainViewModel
             PreTranscriptionPreview = status.Preview;
             PreTranscriptionStatusText = status.State switch
             {
-                OfflineTranscriptionState.Running => "Przygotowywanie napisów…",
-                OfflineTranscriptionState.Completed => "Napisy gotowe",
-                OfflineTranscriptionState.Cancelled => "Anulowano",
-                OfflineTranscriptionState.Error => "Błąd przygotowania",
-                _ => "Gotowe do przygotowania"
+                OfflineTranscriptionState.Running => LocalizationService.Instance.T("Przygotowywanie napisów…"),
+                OfflineTranscriptionState.Completed => LocalizationService.Instance.T("Napisy gotowe"),
+                OfflineTranscriptionState.Cancelled => LocalizationService.Instance.T("Anulowano"),
+                OfflineTranscriptionState.Error => LocalizationService.Instance.T("Błąd przygotowania"),
+                _ => LocalizationService.Instance.T("Gotowe do przygotowania")
             };
 
             if (status.State == OfflineTranscriptionState.Error)
             {
-                PreTranscriptionDetailText = status.Message ?? "Nie udało się przygotować napisów.";
+                PreTranscriptionDetailText = status.Message ?? LocalizationService.Instance.T("Nie udało się przygotować napisów.");
             }
             else if (status.State == OfflineTranscriptionState.Cancelled)
             {
-                PreTranscriptionDetailText = "Przygotowanie napisów zostało anulowane.";
+                PreTranscriptionDetailText = LocalizationService.Instance.T("Przygotowanie napisów zostało anulowane.");
             }
             else if (status.DurationSeconds > 0)
             {
                 var percent = Math.Clamp(status.Progress * 100, 0, 100);
                 PreTranscriptionDetailText =
                     $"{percent:0}% · {status.PositionSeconds:0} / {status.DurationSeconds:0} s · " +
-                    $"{status.SegmentCount} fragmentów";
+                    LocalizationService.Instance.F("{0} fragmentów", status.SegmentCount);
             }
             else
             {
-                PreTranscriptionDetailText = $"{status.SegmentCount} fragmentów";
+                PreTranscriptionDetailText = LocalizationService.Instance.F("{0} fragmentów", status.SegmentCount);
             }
         });
     }
@@ -143,7 +144,7 @@ public sealed partial class MainViewModel
     {
         if (_currentPath is null || !HasMedia)
         {
-            ShowToast("Otwórz materiał, aby przygotować napisy.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Otwórz materiał, aby przygotować napisy."), osd: false);
             return;
         }
 
@@ -153,7 +154,7 @@ public sealed partial class MainViewModel
             showBusy: false);
         if (prepared)
         {
-            ShowToast("Napisy przygotowane i podpięte.");
+            ShowToast(LocalizationService.Instance.T("Napisy przygotowane i podpięte."));
         }
     }
 
@@ -180,8 +181,8 @@ public sealed partial class MainViewModel
         {
             _preSubtitlePath = null;
             _preSubtitleMediaPath = null;
-            PreTranscriptionStatusText = "Gotowe do przygotowania";
-            PreTranscriptionDetailText = "Napisy z całego materiału można przygotować przed odtwarzaniem.";
+            PreTranscriptionStatusText = LocalizationService.Instance.T("Gotowe do przygotowania");
+            PreTranscriptionDetailText = LocalizationService.Instance.T("Napisy z całego materiału można przygotować przed odtwarzaniem.");
             PreTranscriptionPreview = string.Empty;
             PreTranscriptionSegmentCount = 0;
             PreTranscriptionProgress = 0;
@@ -189,16 +190,16 @@ public sealed partial class MainViewModel
 
         if (TranscriptionAudioTracks.Count == 0)
         {
-            PreTranscriptionStatusText = "Brak dźwięku";
-            PreTranscriptionDetailText = "Ten materiał nie zawiera ścieżki audio.";
+            PreTranscriptionStatusText = LocalizationService.Instance.T("Brak dźwięku");
+            PreTranscriptionDetailText = LocalizationService.Instance.T("Ten materiał nie zawiera ścieżki audio.");
             return false;
         }
 
         var model = _selectedTranscriptionModel;
         if (model is not { IsInstalled: true })
         {
-            PreTranscriptionStatusText = "Brak modelu";
-            PreTranscriptionDetailText = "Pobierz model whisper w panelu Napisy, aby przygotować napisy wcześniej.";
+            PreTranscriptionStatusText = LocalizationService.Instance.T("Brak modelu");
+            PreTranscriptionDetailText = LocalizationService.Instance.T("Pobierz model whisper w panelu Napisy, aby przygotować napisy wcześniej.");
             return false;
         }
 
@@ -206,8 +207,8 @@ public sealed partial class MainViewModel
         var ffmpegPath = TranscriptionRuntimeLocator.FindFfmpeg();
         if (workerPath is null || ffmpegPath is null)
         {
-            PreTranscriptionStatusText = "Brak silnika";
-            PreTranscriptionDetailText = "Nie znaleziono whisper.cpp lub ffmpeg — napisy zostaną przygotowane na żywo.";
+            PreTranscriptionStatusText = LocalizationService.Instance.T("Brak silnika");
+            PreTranscriptionDetailText = LocalizationService.Instance.T("Nie znaleziono whisper.cpp lub ffmpeg — napisy zostaną przygotowane na żywo.");
             return false;
         }
 
@@ -218,10 +219,10 @@ public sealed partial class MainViewModel
             _preSubtitleMediaPath = path;
             _logger.Info($"Transkrypcja wstępna: użyto gotowych napisów {outputPath}.");
             var attached = await AttachPreparedSubtitleAsync(outputPath);
-            PreTranscriptionStatusText = "Napisy gotowe";
+            PreTranscriptionStatusText = LocalizationService.Instance.T("Napisy gotowe");
             PreTranscriptionDetailText = attached
-                ? "Użyto gotowych napisów zapisanych przy poprzednim otwarciu."
-                : "Gotowe napisy są zapisane, ale nie udało się ich podpiąć do odtwarzacza.";
+                ? LocalizationService.Instance.T("Użyto gotowych napisów zapisanych przy poprzednim otwarciu.")
+                : LocalizationService.Instance.T("Gotowe napisy są zapisane, ale nie udało się ich podpiąć do odtwarzacza.");
             return attached;
         }
 
@@ -253,13 +254,13 @@ public sealed partial class MainViewModel
         var cts = new CancellationTokenSource();
         _preTranscriptionCancellation = cts;
         IsPreTranscribing = true;
-        PreTranscriptionStatusText = "Przygotowywanie napisów…";
-        PreTranscriptionDetailText = "Analizowanie całego materiału przed odtwarzaniem.";
+        PreTranscriptionStatusText = LocalizationService.Instance.T("Przygotowywanie napisów…");
+        PreTranscriptionDetailText = LocalizationService.Instance.T("Analizowanie całego materiału przed odtwarzaniem.");
         PreTranscriptionProgress = 0;
         PreTranscriptionProgressIndeterminate = Duration <= 0;
         if (showBusy)
         {
-            SetBusy(true, "Przygotowywanie napisów…");
+            SetBusy(true, LocalizationService.Instance.T("Przygotowywanie napisów…"));
         }
 
         try
@@ -275,22 +276,22 @@ public sealed partial class MainViewModel
                 _preSubtitlePath = result.OutputPath;
                 _preSubtitleMediaPath = path;
                 var attached = await AttachPreparedSubtitleAsync(result.OutputPath);
-                PreTranscriptionStatusText = "Napisy gotowe";
+                PreTranscriptionStatusText = LocalizationService.Instance.T("Napisy gotowe");
                 PreTranscriptionDetailText = attached
-                    ? $"{result.SegmentCount} fragmentów · napisy podpięte do odtwarzania."
-                    : $"{result.SegmentCount} fragmentów · nie udało się podpiąć napisów.";
+                    ? LocalizationService.Instance.F("{0} fragmentów · napisy podpięte do odtwarzania.", result.SegmentCount)
+                    : LocalizationService.Instance.F("{0} fragmentów · nie udało się podpiąć napisów.", result.SegmentCount);
                 return attached;
             }
 
             if (result.Cancelled)
             {
-                PreTranscriptionStatusText = "Anulowano";
-                PreTranscriptionDetailText = "Odtwarzanie rozpocznie się bez gotowych napisów.";
+                PreTranscriptionStatusText = LocalizationService.Instance.T("Anulowano");
+                PreTranscriptionDetailText = LocalizationService.Instance.T("Odtwarzanie rozpocznie się bez gotowych napisów.");
             }
             else
             {
-                PreTranscriptionStatusText = "Brak napisów";
-                PreTranscriptionDetailText = result.Error ?? "Nie udało się przygotować napisów.";
+                PreTranscriptionStatusText = LocalizationService.Instance.T("Brak napisów");
+                PreTranscriptionDetailText = result.Error ?? LocalizationService.Instance.T("Nie udało się przygotować napisów.");
             }
 
             return false;
@@ -298,7 +299,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Warn($"Transkrypcja wstępna: {ex.Message}");
-            PreTranscriptionStatusText = "Błąd przygotowania";
+            PreTranscriptionStatusText = LocalizationService.Instance.T("Błąd przygotowania");
             PreTranscriptionDetailText = ex.Message;
             return false;
         }

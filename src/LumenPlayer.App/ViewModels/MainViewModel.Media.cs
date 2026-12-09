@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Threading;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Engine.Mpv;
@@ -8,7 +9,7 @@ namespace LumenPlayer.App.ViewModels;
 
 public sealed partial class MainViewModel
 {
-    private string _audioTrackSummary = "Brak ścieżek audio";
+    private string _audioTrackSummary = LocalizationService.Instance.T("Brak ścieżek audio");
     private bool _applyingPreset;
     private double _panDragBaseX;
     private double _panDragBaseY;
@@ -134,18 +135,20 @@ public sealed partial class MainViewModel
     {
         if (AudioTracks.Count == 0)
         {
-            AudioTrackSummary = "Brak ścieżek audio";
+            AudioTrackSummary = LocalizationService.Instance.T("Brak ścieżek audio");
             return;
         }
 
         var enabled = AudioTracks.Count(t => t.IsEnabled);
         var suffix = enabled switch
         {
-            0 => "dźwięk wyłączony",
-            1 => "1 aktywna",
-            _ => $"{enabled} aktywne (miks)"
+            0 => LocalizationService.Instance.T("dźwięk wyłączony"),
+            1 => LocalizationService.Instance.T("1 aktywna"),
+            _ => LocalizationService.Instance.F("{0} aktywne (miks)", enabled)
         };
-        AudioTrackSummary = $"{AudioTracks.Count} {(AudioTracks.Count == 1 ? "ścieżka" : "ścieżki")} audio · {suffix}";
+        AudioTrackSummary = LocalizationService.Instance.F(
+            AudioTracks.Count == 1 ? "{0} ścieżka audio · {1}" : "{0} ścieżki audio · {1}",
+            AudioTracks.Count, suffix);
         OnPropertyChanged(nameof(HasAudioTracks));
     }
 
@@ -194,7 +197,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Error("Nie udało się zastosować miksu ścieżek audio.", ex);
-            ShowToast("Nie udało się zmiksować ścieżek audio.");
+            ShowToast(LocalizationService.Instance.T("Nie udało się zmiksować ścieżek audio."));
         }
     }
 
@@ -209,7 +212,7 @@ public sealed partial class MainViewModel
 
         UpdateAudioSummary();
         await ApplyAudioMixAsync(save: true);
-        ShowToast("Przywrócono domyślny miks audio");
+        ShowToast(LocalizationService.Instance.T("Przywrócono domyślny miks audio"));
     }
 
     // ---------------- Equalizer ----------------
@@ -333,16 +336,16 @@ public sealed partial class MainViewModel
 
         OnPropertyChanged(nameof(EqStatusText));
         ScheduleEqApply();
-        ShowToast("Equalizer zresetowany");
+        ShowToast(LocalizationService.Instance.T("Equalizer zresetowany"));
     }
 
     public void SaveEqPreset()
     {
         var name = Views.PromptDialog.Ask(
             Application.Current?.MainWindow,
-            "Zapisz preset equalizera",
-            "Podaj nazwę nowego presetu:",
-            "Mój preset");
+            LocalizationService.Instance.T("Zapisz preset equalizera"),
+            LocalizationService.Instance.T("Podaj nazwę nowego presetu:"),
+            LocalizationService.Instance.T("Mój preset"));
 
         if (string.IsNullOrWhiteSpace(name)) return;
         name = name.Trim();
@@ -360,7 +363,7 @@ public sealed partial class MainViewModel
         Settings.CustomEqPresets.Add(preset);
         RefreshEqPresets(name);
         SaveState();
-        ShowToast($"Zapisano preset „{name}”");
+        ShowToast(LocalizationService.Instance.F("Zapisano preset „{0}”", name));
     }
 
     public void DeleteEqPreset()
@@ -369,7 +372,7 @@ public sealed partial class MainViewModel
         if (SelectedEqPreset.IsBuiltIn || !Settings.CustomEqPresets.Any(p =>
                 string.Equals(p.Name, SelectedEqPreset.Name, StringComparison.OrdinalIgnoreCase)))
         {
-            ShowToast("Nie można usunąć wbudowanego presetu.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nie można usunąć wbudowanego presetu."), osd: false);
             return;
         }
 
@@ -377,7 +380,7 @@ public sealed partial class MainViewModel
         Settings.CustomEqPresets.RemoveAll(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
         RefreshEqPresets("Płaski");
         SaveState();
-        ShowToast($"Usunięto preset „{name}”");
+        ShowToast(LocalizationService.Instance.F("Usunięto preset „{0}”", name));
     }
 
     // ---------------- Obraz ----------------
@@ -455,7 +458,7 @@ public sealed partial class MainViewModel
         Settings.VideoAspectRatio = "no";
         Settings.Deinterlace = false;
         ScheduleSave();
-        ShowToast("Przywrócono domyślne ustawienia obrazu");
+        ShowToast(LocalizationService.Instance.T("Przywrócono domyślne ustawienia obrazu"));
     }
 
     public void ZoomBy(double delta)
@@ -672,7 +675,7 @@ public sealed partial class MainViewModel
             {
                 case SubtitleOptionKind.None:
                     await _engine.SetSubtitleTrackAsync(null);
-                    ShowToast("Napisy wyłączone");
+                    ShowToast(LocalizationService.Instance.T("Napisy wyłączone"));
                     break;
                 case SubtitleOptionKind.ExternalFile:
                     if (option.FilePath is not null && File.Exists(option.FilePath))
@@ -688,14 +691,14 @@ public sealed partial class MainViewModel
                     break;
                 default:
                     await _engine.SetSubtitleTrackAsync(option.TrackId);
-                    ShowToast($"Wybrano napisy: {option.Label}");
+                    ShowToast(LocalizationService.Instance.F("Wybrano napisy: {0}", option.Label));
                     break;
             }
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się zmienić ścieżki napisów.", ex);
-            ShowToast("Nie udało się zmienić napisów.");
+            ShowToast(LocalizationService.Instance.T("Nie udało się zmienić napisów."));
         }
     }
 
@@ -736,19 +739,19 @@ public sealed partial class MainViewModel
     {
         if (!File.Exists(path))
         {
-            ShowToast("Plik napisów nie istnieje.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Plik napisów nie istnieje."), osd: false);
             return;
         }
 
         if (!SupportedFormats.IsSubtitleFile(path))
         {
-            ShowToast("Nieobsługiwany format napisów.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nieobsługiwany format napisów."), osd: false);
             return;
         }
 
         if (_engine is not { IsRunning: true })
         {
-            ShowToast("Silnik mpv nie jest gotowy.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Silnik mpv nie jest gotowy."), osd: false);
             return;
         }
 
@@ -760,12 +763,12 @@ public sealed partial class MainViewModel
                 title: Path.GetFileName(path),
                 language: SubtitleFinder.GuessLanguage(Path.GetFileNameWithoutExtension(path)));
             await RefreshSubtitleOptionsAsync(keepSelection: false);
-            ShowToast($"Dodano napisy: {Path.GetFileName(path)}");
+            ShowToast(LocalizationService.Instance.F("Dodano napisy: {0}", Path.GetFileName(path)));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się dodać pliku napisów.", ex);
-            ShowToast($"Nie udało się dodać napisów: {ex.Message}");
+            ShowToast(LocalizationService.Instance.F("Nie udało się dodać napisów: {0}", ex.Message));
         }
     }
 

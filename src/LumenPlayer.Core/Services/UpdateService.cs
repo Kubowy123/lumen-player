@@ -6,6 +6,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using LumenPlayer.Core.Localization;
 
 namespace LumenPlayer.Core.Services;
 
@@ -44,7 +45,7 @@ public readonly record struct AppVersion(int Year, int Update, int Fix) : ICompa
     public static AppVersion Parse(string text) =>
         TryParse(text, out var version)
             ? version
-            : throw new FormatException($"Nieprawidłowa wersja: {text}");
+            : throw new FormatException(LocalizationService.Instance.F("Nieprawidłowa wersja: {0}", text));
 
     public int CompareTo(AppVersion other)
     {
@@ -339,7 +340,7 @@ public sealed class UpdateService : IDisposable
         var fileName = Path.GetFileName(release.Installer.Name);
         if (string.IsNullOrWhiteSpace(fileName))
         {
-            throw new InvalidDataException("Wydanie nie zawiera prawidłowej nazwy instalatora.");
+            throw new InvalidDataException(LocalizationService.Instance.T("Wydanie nie zawiera prawidłowej nazwy instalatora."));
         }
 
         var directory = Path.Combine(Path.GetTempPath(), "LumenPlayer", "Updates");
@@ -387,7 +388,7 @@ public sealed class UpdateService : IDisposable
             if (expectedHash is null)
             {
                 throw new InvalidDataException(
-                    "Nie można zweryfikować aktualizacji: wydanie nie zawiera sumy SHA-256 dla instalatora.");
+                    LocalizationService.Instance.T("Nie można zweryfikować aktualizacji: wydanie nie zawiera sumy SHA-256 dla instalatora."));
             }
 
             if (!CryptographicOperations.FixedTimeEquals(
@@ -395,7 +396,7 @@ public sealed class UpdateService : IDisposable
                     Convert.FromHexString(actualHash)))
             {
                 throw new InvalidDataException(
-                    "Pobrany instalator ma nieprawidłową sumę SHA-256. Aktualizacja została przerwana.");
+                    LocalizationService.Instance.T("Pobrany instalator ma nieprawidłową sumę SHA-256. Aktualizacja została przerwana."));
             }
 
             File.Move(temporaryPath, targetPath, overwrite: true);
@@ -417,7 +418,7 @@ public sealed class UpdateService : IDisposable
     {
         if (!File.Exists(installerPath))
         {
-            throw new FileNotFoundException("Nie znaleziono pobranego instalatora.", installerPath);
+            throw new FileNotFoundException(LocalizationService.Instance.T("Nie znaleziono pobranego instalatora."), installerPath);
         }
 
         var directory = Path.GetFullPath(installDirectory).TrimEnd(Path.DirectorySeparatorChar);
@@ -481,7 +482,7 @@ public sealed class UpdateService : IDisposable
         {
             _logger?.Warn($"Nie udało się pobrać sumy SHA-256: {ex.Message}");
             throw new InvalidDataException(
-                "Nie można pobrać sumy SHA-256 aktualizacji. Spróbuj ponownie później.", ex);
+                LocalizationService.Instance.T("Nie można pobrać sumy SHA-256 aktualizacji. Spróbuj ponownie później."), ex);
         }
     }
 

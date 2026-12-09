@@ -1,7 +1,17 @@
 # Historia zmian
 
-Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.3.1` = rok 2026, trzecia aktualizacja, pierwsza poprawka).
+Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.4.0` = rok 2026, czwarta aktualizacja, bez poprawek).
 Wcześniejsze wydania używały schematu `1.x.y`.
+
+## 26.4.0
+
+- **Przełączanie języka interfejsu**: polski i angielski, wybierane z menu
+  globusa na pasku tytułu albo z karty **Język interfejsu** w Ustawieniach.
+- **Język systemowy (eksperymentalny)**: polski system → polski, pozostałe → angielski.
+- Zmiana języka działa **bez restartu** — interfejs i komunikaty odświeżają się na żywo.
+- Przetłumaczono panele, Ustawienia, odtwarzacz, napisy, transkrypcję, motywy,
+  presety equalizera, skróty i komunikaty o aktualizacjach.
+- Dodano **angielską wersję README** (`README.en.md`).
 
 ## 26.3.1
 

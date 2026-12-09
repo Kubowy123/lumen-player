@@ -1,11 +1,13 @@
 using System.Globalization;
+using LumenPlayer.Core.Localization;
 
 namespace LumenPlayer.Core.Transcription;
 
 public sealed record TranscriptionLanguage(string Code, string Display)
 {
     public bool IsAutomatic => Code == "auto";
-    public override string ToString() => Display;
+    public string DisplayLocalized => LocalizationService.Instance.T(Display);
+    public override string ToString() => DisplayLocalized;
 }
 
 /// <summary>Języki obsługiwane przez modele wielojęzyczne whisper.cpp.</summary>
@@ -61,7 +63,7 @@ public static class TranscriptionLanguageCatalog
     public static string DisplayName(string? code)
     {
         var language = Find(code);
-        return language.IsAutomatic ? "automatycznie" : language.Display;
+        return language.IsAutomatic ? LocalizationService.Instance.T("automatycznie") : language.DisplayLocalized;
     }
 }
 
@@ -80,15 +82,20 @@ public sealed class TranscriptionModelInfo
 
     public string SizeText => IsInstalled
         ? FormatSize(SizeBytes)
-        : ApproximateBytes is > 0 ? $"~{FormatSize(ApproximateBytes.Value)}" : "nieznany rozmiar";
+        : ApproximateBytes is > 0 ? $"~{FormatSize(ApproximateBytes.Value)}" : LocalizationService.Instance.T("nieznany rozmiar");
 
-    public string Display => $"{Name} · {SizeText}" + (IsInstalled ? string.Empty : " · nie pobrano");
+    public string Display => $"{LocalizationService.Instance.T(Name)} · {SizeText}" +
+                             (IsInstalled ? string.Empty : $" · {LocalizationService.Instance.T("nie pobrano")}");
+
+    public string DisplayLocalized => Display;
 
     public override string ToString() => Display;
 
     public string Detail => IsInstalled
         ? Path
-        : DownloadUrl is null ? "Model nieznany — wskaż plik .bin w folderze modeli." : $"Do pobrania: {DownloadUrl}";
+        : DownloadUrl is null
+            ? LocalizationService.Instance.T("Model nieznany — wskaż plik .bin w folderze modeli.")
+            : LocalizationService.Instance.F("Do pobrania: {0}", DownloadUrl);
 
     public static string FormatSize(long bytes)
     {

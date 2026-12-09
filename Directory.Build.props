@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
-    <Version>26.3.1</Version>
+    <Version>26.4.0</Version>
     <Company>Lumen Player</Company>
     <Product>Lumen Player</Product>
     <Copyright>Copyright © 2026 Lumen Player contributors</Copyright>

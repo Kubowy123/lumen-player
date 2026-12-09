@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.Core.Helpers;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Engine.Mpv;
@@ -21,7 +22,8 @@ public sealed class AspectRatioOption
 
     public string Name { get; }
     public string Value { get; }
-    public override string ToString() => Name;
+    public string NameLocalized => LumenPlayer.Core.Localization.LocalizationService.Instance.T(Name);
+    public override string ToString() => NameLocalized;
 }
 
 public sealed partial class MainViewModel : ObservableObject, IDisposable
@@ -76,18 +78,18 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _hasMedia;
     private bool _hasVideo;
     private string _title = AppInfo.Name;
-    private string _statusText = "Gotowy";
+    private string _statusText = LocalizationService.Instance.T("Gotowy");
     private PlaybackStatus _status = PlaybackStatus.Empty;
     private bool _isPlaying;
     private bool _isBuffering;
     private bool _isBusy;
-    private string _busyText = "Otwieranie…";
+    private string _busyText = LocalizationService.Instance.T("Otwieranie…");
     private double _duration;
     private double _volume = 100;
     private bool _muted;
     private double _speed = 1.0;
     private MediaInfo? _mediaInfo;
-    private string _engineStatusText = "Silnik mpv: uruchamianie…";
+    private string _engineStatusText = LocalizationService.Instance.T("Silnik mpv: uruchamianie…");
     private string _cpuText = "CPU —";
     private string _memoryText = "RAM —";
     private string _videoInfoText = "—";
@@ -324,7 +326,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public string PlayPauseGlyph => IsPlaying ? "\uE769" : "\uE768";
-    public string PlayPauseTooltip => IsPlaying ? "Pauza (Spacja)" : "Odtwórz (Spacja)";
+    public string PlayPauseTooltip => IsPlaying
+        ? LocalizationService.Instance.T("Pauza (Spacja)")
+        : LocalizationService.Instance.T("Odtwórz (Spacja)");
 
     public bool IsBusy
     {
@@ -453,7 +457,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool HasMediaInfo => MediaInfo is not null;
     public string AudioOnlyTitle => MediaInfo?.Title ?? Title;
     public string AudioOnlySubtitle => MediaInfo is null
-        ? "Plik audio"
+        ? LocalizationService.Instance.T("Plik audio")
         : $"{MediaInfo.AudioCodecDisplay} · {MediaInfo.DurationDisplay}" +
           (MediaInfo.AudioBitrate is > 0 ? $" · {MediaInfo.AudioBitrateDisplay}" : string.Empty);
 
@@ -544,7 +548,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             {
                 _services.Settings.AlwaysOnTop = value;
                 ScheduleSave();
-                ShowToast(value ? "Okno zawsze na wierzchu" : "Wyłączono zawsze na wierzchu", osd: false);
+                ShowToast(value
+                    ? LocalizationService.Instance.T("Okno zawsze na wierzchu")
+                    : LocalizationService.Instance.T("Wyłączono zawsze na wierzchu"), osd: false);
             }
         }
     }
@@ -719,10 +725,10 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         get
         {
-            if (_abStart is null && _abEnd is null) return "A-B: wyłączona";
+            if (_abStart is null && _abEnd is null) return LocalizationService.Instance.T("A-B: wyłączona");
             var a = _abStart is null ? "—" : TimeFormatter.FormatDuration(_abStart.Value);
             var b = _abEnd is null ? "—" : TimeFormatter.FormatDuration(_abEnd.Value);
-            return $"A-B: {a} — {b}";
+            return LocalizationService.Instance.F("A-B: {0} — {1}", a, b);
         }
     }
 
@@ -871,7 +877,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             var normalized = NormalizeColor(value);
             if (normalized is null)
             {
-                ColorError = "Kolor musi mieć format #AARRGGBB lub #RRGGBB.";
+                ColorError = LocalizationService.Instance.T("Kolor musi mieć format #AARRGGBB lub #RRGGBB.");
                 OnPropertyChanged();
                 return;
             }
@@ -945,11 +951,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         get
         {
-            if (!EqEnabled) return "EQ wyłączony";
+            if (!EqEnabled) return LocalizationService.Instance.T("EQ wyłączony");
             var active = EqBands.Count(b => Math.Abs(b.Gain) > 0.05);
             return active == 0
-                ? "EQ aktywny · pasma płaskie"
-                : $"EQ aktywny · {active} {(active == 1 ? "pasmo" : "pasma")}";
+                ? LocalizationService.Instance.T("EQ aktywny · pasma płaskie")
+                : LocalizationService.Instance.F(active == 1 ? "EQ aktywny · {0} pasmo" : "EQ aktywny · {0} pasma", active);
         }
     }
 
@@ -1026,8 +1032,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     }
 
     public string PlaylistCountText => string.IsNullOrWhiteSpace(PlaylistFilter)
-        ? $"{Playlist.Count} {(Playlist.Count == 1 ? "pozycja" : "pozycji")}"
-        : $"{FilteredPlaylist.Count()} z {Playlist.Count}";
+        ? LocalizationService.Instance.F(Playlist.Count == 1 ? "{0} pozycja" : "{0} pozycji", Playlist.Count)
+        : LocalizationService.Instance.F("{0} z {1}", FilteredPlaylist.Count(), Playlist.Count);
 
     public bool HasPlaylist => Playlist.Count > 0;
 
@@ -1050,7 +1056,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
             }
 
             ScheduleSave();
-            ShowToast(value ? "Odtwarzanie losowe: włączone" : "Odtwarzanie losowe: wyłączone", osd: false);
+            ShowToast(value
+                ? LocalizationService.Instance.T("Odtwarzanie losowe: włączone")
+                : LocalizationService.Instance.T("Odtwarzanie losowe: wyłączone"), osd: false);
         }
     }
 
@@ -1081,9 +1089,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string RepeatModeTooltip => RepeatMode switch
     {
-        RepeatMode.One => "Powtarzanie: jeden materiał (kliknij, aby zmienić)",
-        RepeatMode.All => "Powtarzanie: cała playlista (kliknij, aby zmienić)",
-        _ => "Powtarzanie: wyłączone (kliknij, aby włączyć)"
+        RepeatMode.One => LocalizationService.Instance.T("Powtarzanie: jeden materiał (kliknij, aby zmienić)"),
+        RepeatMode.All => LocalizationService.Instance.T("Powtarzanie: cała playlista (kliknij, aby zmienić)"),
+        _ => LocalizationService.Instance.T("Powtarzanie: wyłączone (kliknij, aby włączyć)")
     };
 
     public bool IsRepeatActive => RepeatMode != RepeatMode.None;
@@ -1096,12 +1104,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         get
         {
             var modes = new List<string>();
-            if (IsShuffle) modes.Add("losowo");
+            if (IsShuffle) modes.Add(LocalizationService.Instance.T("losowo"));
             modes.Add(RepeatMode switch
             {
-                RepeatMode.All => "powtarzanie playlisty",
-                RepeatMode.One => "powtarzanie materiału",
-                _ => "bez powtarzania"
+                RepeatMode.All => LocalizationService.Instance.T("powtarzanie playlisty"),
+                RepeatMode.One => LocalizationService.Instance.T("powtarzanie materiału"),
+                _ => LocalizationService.Instance.T("bez powtarzania")
             });
             return string.Join(" · ", modes);
         }
@@ -1157,6 +1165,40 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    /// <summary>Odświeża teksty zależne od języka po jego zmianie w trakcie działania.</summary>
+    public void RefreshLocalization()
+    {
+        OnAllPropertiesChanged();
+        RefreshStatusText();
+        _ = RefreshAudioTracksAsync();
+        _ = RefreshSubtitleOptionsAsync(keepSelection: true);
+    }
+
+    private void RefreshStatusText()
+    {
+        var known = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "Otwieranie…", "Odtwarzanie", "Pauza", "Zatrzymano", "Buforowanie…",
+            "Zakończono odtwarzanie", "Błąd", "Gotowy"
+        };
+        if (!known.Contains(_statusText))
+        {
+            return;
+        }
+
+        StatusText = _status switch
+        {
+            PlaybackStatus.Opening => LocalizationService.Instance.T("Otwieranie…"),
+            PlaybackStatus.Playing => LocalizationService.Instance.T("Odtwarzanie"),
+            PlaybackStatus.Paused => LocalizationService.Instance.T("Pauza"),
+            PlaybackStatus.Stopped => LocalizationService.Instance.T("Zatrzymano"),
+            PlaybackStatus.Buffering => LocalizationService.Instance.T("Buforowanie…"),
+            PlaybackStatus.Ended => LocalizationService.Instance.T("Zakończono odtwarzanie"),
+            PlaybackStatus.Error => LocalizationService.Instance.T("Błąd"),
+            _ => LocalizationService.Instance.T("Gotowy")
+        };
+    }
+
     private void SetStatus(PlaybackStatus status, string? text = null, bool? playing = null)
     {
         if (SetProperty(ref _status, status, nameof(Status)))
@@ -1168,14 +1210,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsPlaying = playing ?? status == PlaybackStatus.Playing;
         StatusText = text ?? status switch
         {
-            PlaybackStatus.Opening => "Otwieranie…",
-            PlaybackStatus.Playing => "Odtwarzanie",
-            PlaybackStatus.Paused => "Pauza",
-            PlaybackStatus.Stopped => "Zatrzymano",
-            PlaybackStatus.Buffering => "Buforowanie…",
-            PlaybackStatus.Ended => "Zakończono odtwarzanie",
-            PlaybackStatus.Error => "Błąd",
-            _ => "Gotowy"
+            PlaybackStatus.Opening => LocalizationService.Instance.T("Otwieranie…"),
+            PlaybackStatus.Playing => LocalizationService.Instance.T("Odtwarzanie"),
+            PlaybackStatus.Paused => LocalizationService.Instance.T("Pauza"),
+            PlaybackStatus.Stopped => LocalizationService.Instance.T("Zatrzymano"),
+            PlaybackStatus.Buffering => LocalizationService.Instance.T("Buforowanie…"),
+            PlaybackStatus.Ended => LocalizationService.Instance.T("Zakończono odtwarzanie"),
+            PlaybackStatus.Error => LocalizationService.Instance.T("Błąd"),
+            _ => LocalizationService.Instance.T("Gotowy")
         };
         if (status is PlaybackStatus.Playing)
         {
@@ -1258,9 +1300,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
         ShowToast(RepeatMode switch
         {
-            RepeatMode.All => "Powtarzanie: cała playlista",
-            RepeatMode.One => "Powtarzanie: bieżący materiał",
-            _ => "Powtarzanie: wyłączone"
+            RepeatMode.All => LocalizationService.Instance.T("Powtarzanie: cała playlista"),
+            RepeatMode.One => LocalizationService.Instance.T("Powtarzanie: bieżący materiał"),
+            _ => LocalizationService.Instance.T("Powtarzanie: wyłączone")
         }, osd: false);
     }
 

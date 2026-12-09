@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using LumenPlayer.App.Infrastructure;
 using LumenPlayer.App.ViewModels;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using Microsoft.Win32;
@@ -40,13 +41,13 @@ public partial class SettingsWindow : Window
             UiIconItalic = services.Settings.UiIconItalic
         };
         VersionText.Text = $"{AppInfo.Name} {AppInfo.VersionDisplay}";
-        EnginePathText.Text = _services.MpvPath ?? "Nie znaleziono mpv.exe";
+        EnginePathText.Text = _services.MpvPath ?? LocalizationService.Instance.T("Nie znaleziono mpv.exe");
         MpvStateText.Text = _services.MpvPath is null
-            ? "Silnik mpv nie jest dostępny. Umieść mpv.exe w folderze „mpv” obok aplikacji."
-            : "Silnik mpv jest gotowy.";
+            ? LocalizationService.Instance.T("Silnik mpv nie jest dostępny. Umieść mpv.exe w folderze „mpv” obok aplikacji.")
+            : LocalizationService.Instance.T("Silnik mpv jest gotowy.");
         DataPathText.Text = _services.Paths.RootDirectory;
         ScreenshotPathText.Text = _services.Settings.ScreenshotDirectory;
-        UpdateStatusText.Text = $"Zainstalowana wersja: {AppInfo.VersionDisplay}.";
+        UpdateStatusText.Text = LocalizationService.Instance.F("Zainstalowana wersja: {0}.", AppInfo.VersionDisplay);
 
         if (openAbout)
         {
@@ -172,7 +173,7 @@ public partial class SettingsWindow : Window
 
     private void UpdateHardwareDescription()
     {
-        HardwareDescription.Text = _model.SelectedHardware.Description;
+        HardwareDescription.Text = _model.SelectedHardware.DescriptionLocalized;
     }
 
     private void HardwareCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
@@ -205,7 +206,7 @@ public partial class SettingsWindow : Window
             {
                 e.Handled = true;
                 shortcut.Gesture = string.Empty;
-                shortcut.Error = "Skrót nie może być pusty";
+                shortcut.Error = LocalizationService.Instance.T("Skrót nie może być pusty");
             }
 
             return;
@@ -231,7 +232,7 @@ public partial class SettingsWindow : Window
     {
         var dialog = new OpenFolderDialog
         {
-            Title = "Wybierz folder zrzutów ekranu",
+            Title = LocalizationService.Instance.T("Wybierz folder zrzutów ekranu"),
             InitialDirectory = Directory.Exists(_model.ScreenshotDirectory)
                 ? _model.ScreenshotDirectory
                 : Environment.GetFolderPath(Environment.SpecialFolder.MyPictures)
@@ -307,20 +308,20 @@ public partial class SettingsWindow : Window
         _availableUpdate = null;
         InstallUpdateButton.Visibility = Visibility.Collapsed;
         UpdateNotesScroll.Visibility = Visibility.Collapsed;
-        SetUpdateBusy(true, "Sprawdzanie aktualizacji…");
+        SetUpdateBusy(true, LocalizationService.Instance.T("Sprawdzanie aktualizacji…"));
 
         try
         {
             var update = await _services.Updates.CheckForUpdateAsync();
             if (update is null)
             {
-                UpdateStatusText.Text = $"Masz najnowszą wersję ({AppInfo.VersionDisplay}).";
+                UpdateStatusText.Text = LocalizationService.Instance.F("Masz najnowszą wersję ({0}).", AppInfo.VersionDisplay);
                 return;
             }
 
             _availableUpdate = update;
             UpdateStatusText.Text =
-                $"Dostępna jest nowa wersja {update.Version}. Zainstalowana: {AppInfo.VersionDisplay}.";
+                LocalizationService.Instance.F("Dostępna jest nowa wersja {0}. Zainstalowana: {1}.", update.Version, AppInfo.VersionDisplay);
             InstallUpdateButton.Visibility = Visibility.Visible;
 
             var notes = ReleaseNotesFormatter.ToPlainText(update.Notes);
@@ -334,7 +335,7 @@ public partial class SettingsWindow : Window
         {
             _services.Logger.Warn($"Nie udało się sprawdzić aktualizacji: {ex.Message}");
             UpdateStatusText.Text =
-                "Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.";
+                LocalizationService.Instance.T("Nie udało się sprawdzić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.");
         }
         finally
         {
@@ -346,7 +347,7 @@ public partial class SettingsWindow : Window
     {
         if (_updateBusy || _availableUpdate is not { } update) return;
 
-        SetUpdateBusy(true, "Pobieranie aktualizacji… Lumen uruchomi się ponownie po instalacji.");
+        SetUpdateBusy(true, LocalizationService.Instance.T("Pobieranie aktualizacji… Lumen uruchomi się ponownie po instalacji."));
         UpdateProgressBar.Visibility = Visibility.Visible;
         UpdateProgressBar.Value = 0;
 
@@ -355,11 +356,11 @@ public partial class SettingsWindow : Window
             var progress = new Progress<double>(value =>
             {
                 UpdateProgressBar.Value = value * 100;
-                UpdateStatusText.Text = $"Pobieranie aktualizacji… {value:P0}";
+                UpdateStatusText.Text = LocalizationService.Instance.F("Pobieranie aktualizacji… {0}", value.ToString("P0"));
             });
 
             var installerPath = await _services.Updates.DownloadInstallerAsync(update, progress);
-            UpdateStatusText.Text = "Uruchamianie instalatora…";
+            UpdateStatusText.Text = LocalizationService.Instance.T("Uruchamianie instalatora…");
 
             // Zapisz bieżące ustawienia, aby po restarcie wrócić do tego samego stanu.
             _model.ApplyTo(_services.Settings);
@@ -372,7 +373,7 @@ public partial class SettingsWindow : Window
         {
             _services.Logger.Error("Nie udało się zainstalować aktualizacji.", ex);
             UpdateStatusText.Text =
-                "Nie udało się pobrać lub uruchomić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.";
+                LocalizationService.Instance.T("Nie udało się pobrać lub uruchomić aktualizacji. Sprawdź połączenie z internetem i spróbuj ponownie.");
             UpdateStatusText.ToolTip = ex.Message;
             SetUpdateBusy(false);
         }
@@ -404,7 +405,7 @@ public partial class SettingsWindow : Window
     {
         if (!_model.Validate(out var error))
         {
-            MessageBox.Show(this, error ?? "Ustawienia są nieprawidłowe.", AppInfo.Name,
+            MessageBox.Show(this, error ?? LocalizationService.Instance.T("Ustawienia są nieprawidłowe."), AppInfo.Name,
                 MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
@@ -418,7 +419,7 @@ public partial class SettingsWindow : Window
             }
             catch
             {
-                MessageBox.Show(this, "Nie można utworzyć wybranego folderu zrzutów ekranu.",
+                MessageBox.Show(this, LocalizationService.Instance.T("Nie można utworzyć wybranego folderu zrzutów ekranu."),
                     AppInfo.Name, MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
             }

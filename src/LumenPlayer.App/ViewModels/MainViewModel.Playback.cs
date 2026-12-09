@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using System.Windows.Threading;
 using LumenPlayer.App.Infrastructure;
+using LumenPlayer.Core.Localization;
 using LumenPlayer.Core.Models;
 using LumenPlayer.Core.Services;
 using LumenPlayer.Core.Transcription;
@@ -34,9 +35,9 @@ public sealed partial class MainViewModel
 
         if (_services.MpvPath is null)
         {
-            EngineStatusText = "Brak pliku mpv.exe";
-            SetStatus(PlaybackStatus.Error, "Nie znaleziono silnika mpv");
-            ShowToast("Nie znaleziono mpv.exe — umieść go w folderze „mpv” obok aplikacji.", osd: false);
+            EngineStatusText = LocalizationService.Instance.T("Brak pliku mpv.exe");
+            SetStatus(PlaybackStatus.Error, LocalizationService.Instance.T("Nie znaleziono silnika mpv"));
+            ShowToast(LocalizationService.Instance.T("Nie znaleziono mpv.exe — umieść go w folderze „mpv” obok aplikacji."), osd: false);
             return;
         }
 
@@ -109,13 +110,13 @@ public sealed partial class MainViewModel
             _logger.Error("Nie udało się uruchomić silnika mpv.", ex);
             if (!forceSoftware)
             {
-                EngineStatusText = "mpv: próba dekodowania programowego…";
+                EngineStatusText = LocalizationService.Instance.T("mpv: próba dekodowania programowego…");
                 return await StartEngineAsync(forceSoftware: true);
             }
 
-            EngineStatusText = "Silnik mpv niedostępny";
-            SetStatus(PlaybackStatus.Error, "Silnik mpv nie działa");
-            ShowToast($"Nie można uruchomić mpv: {ex.Message}", osd: false);
+            EngineStatusText = LocalizationService.Instance.T("Silnik mpv niedostępny");
+            SetStatus(PlaybackStatus.Error, LocalizationService.Instance.T("Silnik mpv nie działa"));
+            ShowToast(LocalizationService.Instance.F("Nie można uruchomić mpv: {0}", ex.Message), osd: false);
             return false;
         }
     }
@@ -504,8 +505,12 @@ public sealed partial class MainViewModel
 
         if (e.IsError)
         {
-            SetStatus(PlaybackStatus.Error, $"Błąd odtwarzania: {e.Error ?? "nieznany"}");
-            ShowToast($"Nie można odtworzyć pliku: {e.Error ?? "nieznany błąd"}");
+            SetStatus(PlaybackStatus.Error, LocalizationService.Instance.F(
+                "Błąd odtwarzania: {0}",
+                e.Error ?? LocalizationService.Instance.T("nieznany")));
+            ShowToast(LocalizationService.Instance.F(
+                "Nie można odtworzyć pliku: {0}",
+                e.Error ?? LocalizationService.Instance.T("nieznany błąd")));
             return;
         }
 
@@ -518,7 +523,7 @@ public sealed partial class MainViewModel
         {
             _playbackCompleted = true;
             _endedSeekPosition = null;
-            SetStatus(PlaybackStatus.Ended, "Zakończono odtwarzanie");
+            SetStatus(PlaybackStatus.Ended, LocalizationService.Instance.T("Zakończono odtwarzanie"));
             return;
         }
 
@@ -589,7 +594,7 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Error("Nie udało się przejść do następnego pliku.", ex);
-            ShowToast("Nie udało się odtworzyć następnego pliku.");
+            ShowToast(LocalizationService.Instance.T("Nie udało się odtworzyć następnego pliku."));
         }
         finally
         {
@@ -615,7 +620,7 @@ public sealed partial class MainViewModel
         _recovering = true;
         try
         {
-            ShowToast("Silnik mpv uległ awarii — restartuję odtwarzanie…");
+            ShowToast(LocalizationService.Instance.T("Silnik mpv uległ awarii — restartuję odtwarzanie…"));
             await Task.Delay(400);
             var path = _currentPath;
             var position = Position;
@@ -629,7 +634,7 @@ public sealed partial class MainViewModel
                 var started = await StartEngineAsync(forceSoftware: true);
                 if (!started)
                 {
-                    SetStatus(PlaybackStatus.Error, "Nie udało się przywrócić silnika mpv");
+                    SetStatus(PlaybackStatus.Error, LocalizationService.Instance.T("Nie udało się przywrócić silnika mpv"));
                     return;
                 }
 
@@ -646,8 +651,8 @@ public sealed partial class MainViewModel
         catch (Exception ex)
         {
             _logger.Error("Nie udało się odzyskać odtwarzania po awarii mpv.", ex);
-            SetStatus(PlaybackStatus.Error, "Awaria silnika mpv");
-            ShowToast("Nie udało się przywrócić odtwarzania.");
+            SetStatus(PlaybackStatus.Error, LocalizationService.Instance.T("Awaria silnika mpv"));
+            ShowToast(LocalizationService.Instance.T("Nie udało się przywrócić odtwarzania."));
         }
         finally
         {
@@ -690,7 +695,7 @@ public sealed partial class MainViewModel
             var position = Position;
             var wasPlaying = IsPlaying;
             var hadMedia = HasMedia;
-            SetBusy(true, "Restart silnika…");
+            SetBusy(true, LocalizationService.Instance.T("Restart silnika…"));
             await DisposeEngineAsync();
             var started = await StartEngineAsync(forceSoftware);
             if (started && hadMedia && path is not null && File.Exists(path))
@@ -698,7 +703,9 @@ public sealed partial class MainViewModel
                 await LoadPathCoreAsync(path, _currentIndex, position, wasPlaying, false, false);
             }
 
-            EngineStatusText = started ? "mpv: gotowy" : "Silnik mpv niedostępny";
+            EngineStatusText = started
+                ? LocalizationService.Instance.T("mpv: gotowy")
+                : LocalizationService.Instance.T("Silnik mpv niedostępny");
         }
         finally
         {
@@ -722,14 +729,14 @@ public sealed partial class MainViewModel
 
         if (!File.Exists(path))
         {
-            ShowToast($"Plik nie istnieje: {Path.GetFileName(path)}", osd: false);
+            ShowToast(LocalizationService.Instance.F("Plik nie istnieje: {0}", Path.GetFileName(path)), osd: false);
             _logger.Warn($"Próba otwarcia nieistniejącego pliku: {path}");
             return;
         }
 
         if (!SupportedFormats.IsMediaFile(path))
         {
-            ShowToast("Nieobsługiwany format pliku.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Nieobsługiwany format pliku."), osd: false);
             return;
         }
 
@@ -897,8 +904,8 @@ public sealed partial class MainViewModel
             HasVideo = false;
             MediaInfo = null;
             _currentPath = null;
-            SetStatus(PlaybackStatus.Error, $"Nie można otworzyć pliku: {Path.GetFileName(path)}");
-            ShowToast($"Nie można otworzyć pliku: {ex.Message}");
+            SetStatus(PlaybackStatus.Error, LocalizationService.Instance.F("Nie można otworzyć pliku: {0}", Path.GetFileName(path)));
+            ShowToast(LocalizationService.Instance.F("Nie można otworzyć pliku: {0}", ex.Message));
             try
             {
                 if (_engine is { IsRunning: true })
@@ -1080,7 +1087,7 @@ public sealed partial class MainViewModel
     {
         if (Playlist.Count == 0)
         {
-            ShowToast("Playlista jest pusta", osd: false);
+            ShowToast(LocalizationService.Instance.T("Playlista jest pusta"), osd: false);
             return;
         }
 
@@ -1122,7 +1129,7 @@ public sealed partial class MainViewModel
 
             if (resolved is null)
             {
-                ShowToast("To ostatni materiał na playliście", osd: false);
+                ShowToast(LocalizationService.Instance.T("To ostatni materiał na playliście"), osd: false);
                 return;
             }
 
@@ -1138,7 +1145,7 @@ public sealed partial class MainViewModel
     {
         if (Playlist.Count == 0)
         {
-            ShowToast("Playlista jest pusta", osd: false);
+            ShowToast(LocalizationService.Instance.T("Playlista jest pusta"), osd: false);
             return;
         }
 
@@ -1159,7 +1166,7 @@ public sealed partial class MainViewModel
                     refillWhenExhausted: RepeatMode == RepeatMode.All);
                 if (shuffleIndex is null)
                 {
-                    ShowToast("Brak wcześniejszych materiałów", osd: false);
+                    ShowToast(LocalizationService.Instance.T("Brak wcześniejszych materiałów"), osd: false);
                     return;
                 }
 
@@ -1182,7 +1189,7 @@ public sealed partial class MainViewModel
 
             if (resolved is null)
             {
-                ShowToast("To pierwszy materiał na playliście", osd: false);
+                ShowToast(LocalizationService.Instance.T("To pierwszy materiał na playliście"), osd: false);
                 return;
             }
 
@@ -1250,7 +1257,7 @@ public sealed partial class MainViewModel
     {
         var clamped = TimeFormatter.ClampSpeed(speed);
         Speed = clamped;
-        ShowToast($"Prędkość: {TimeFormatter.FormatSpeed(clamped)}");
+        ShowToast(LocalizationService.Instance.F("Prędkość: {0}", TimeFormatter.FormatSpeed(clamped)));
         await Task.CompletedTask;
     }
 
@@ -1259,7 +1266,9 @@ public sealed partial class MainViewModel
     public void ToggleMute()
     {
         Muted = !Muted;
-        ShowToast(Muted ? "Wyciszono" : "Dźwięk włączony");
+        ShowToast(Muted
+            ? LocalizationService.Instance.T("Wyciszono")
+            : LocalizationService.Instance.T("Dźwięk włączony"));
     }
 
     public async Task FrameStepAsync(bool forward)
@@ -1288,7 +1297,7 @@ public sealed partial class MainViewModel
     {
         if (!HasMedia || _engine is not { IsRunning: true })
         {
-            ShowToast("Brak odtwarzanego materiału", osd: false);
+            ShowToast(LocalizationService.Instance.T("Brak odtwarzanego materiału"), osd: false);
             return;
         }
 
@@ -1323,12 +1332,12 @@ public sealed partial class MainViewModel
                 CreatedUtc = DateTime.UtcNow
             });
             RefreshScreenshots();
-            ShowToast($"Zapisano zrzut: {Path.GetFileName(path)}");
+            ShowToast(LocalizationService.Instance.F("Zapisano zrzut: {0}", Path.GetFileName(path)));
         }
         catch (Exception ex)
         {
             _logger.Error("Nie udało się zapisać zrzutu ekranu.", ex);
-            ShowToast($"Błąd zrzutu ekranu: {ex.Message}");
+            ShowToast(LocalizationService.Instance.F("Błąd zrzutu ekranu: {0}", ex.Message));
         }
     }
 
@@ -1342,7 +1351,7 @@ public sealed partial class MainViewModel
         }
 
         await ApplyAbLoopAsync();
-        ShowToast($"Pętla A: {TimeFormatter.FormatDuration(_abStart.Value)}");
+        ShowToast(LocalizationService.Instance.F("Pętla A: {0}", TimeFormatter.FormatDuration(_abStart.Value)));
     }
 
     public async Task SetAbPointBAsync()
@@ -1350,13 +1359,13 @@ public sealed partial class MainViewModel
         if (!HasMedia) return;
         if (_abStart is not null && Position <= _abStart.Value)
         {
-            ShowToast("Punkt B musi znajdować się po punkcie A.", osd: false);
+            ShowToast(LocalizationService.Instance.T("Punkt B musi znajdować się po punkcie A."), osd: false);
             return;
         }
 
         _abEnd = Position;
         await ApplyAbLoopAsync();
-        ShowToast($"Pętla B: {TimeFormatter.FormatDuration(_abEnd.Value)}");
+        ShowToast(LocalizationService.Instance.F("Pętla B: {0}", TimeFormatter.FormatDuration(_abEnd.Value)));
     }
 
     public async Task ClearAbLoopAsync()
@@ -1364,7 +1373,7 @@ public sealed partial class MainViewModel
         _abStart = null;
         _abEnd = null;
         await ApplyAbLoopAsync();
-        ShowToast("Pętla A-B wyczyszczona");
+        ShowToast(LocalizationService.Instance.T("Pętla A-B wyczyszczona"));
     }
 
     private async Task ApplyAbLoopAsync()
@@ -1398,12 +1407,19 @@ public sealed partial class MainViewModel
     {
         if (!model.Validate(out var error))
         {
-            ShowToast(error ?? "Nieprawidłowe ustawienia", osd: false);
+            ShowToast(error ?? LocalizationService.Instance.T("Nieprawidłowe ustawienia"), osd: false);
             return;
         }
 
         var previousHardware = Settings.HardwareDecoding;
         model.ApplyTo(Settings);
+        var language = LocalizationService.Parse(Settings.UiLanguage);
+        if (LocalizationService.Instance.SelectedLanguage != language)
+        {
+            LocalizationService.Instance.SetLanguage(language);
+            RefreshLocalization();
+        }
+
         _services.SaveSettings();
         ThemeService.Apply(Settings);
         ReloadShortcuts();
@@ -1447,18 +1463,18 @@ public sealed partial class MainViewModel
             await StartLiveTranscriptionAsync();
         }
 
-        ShowToast("Ustawienia zapisane");
+        ShowToast(LocalizationService.Instance.T("Ustawienia zapisane"));
     }
 
     public void AdjustAudioDelay(double delta)
     {
         AudioDelaySeconds = Math.Clamp(AudioDelaySeconds + delta, -10, 10);
-        ShowToast($"Opóźnienie dźwięku: {AudioDelayText}");
+        ShowToast(LocalizationService.Instance.F("Opóźnienie dźwięku: {0}", AudioDelayText));
     }
 
     public void AdjustSubtitleDelay(double delta)
     {
         SubtitleDelaySeconds = Math.Clamp(SubtitleDelaySeconds + delta, -30, 30);
-        ShowToast($"Opóźnienie napisów: {SubtitleDelayText}");
+        ShowToast(LocalizationService.Instance.F("Opóźnienie napisów: {0}", SubtitleDelayText));
     }
 }
