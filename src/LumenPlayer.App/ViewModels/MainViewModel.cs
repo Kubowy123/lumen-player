@@ -89,6 +89,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     private bool _muted;
     private double _speed = 1.0;
     private MediaInfo? _mediaInfo;
+    private string _engineStatusKey = "Silnik mpv: uruchamianie…";
     private string _engineStatusText = LocalizationService.Instance.T("Silnik mpv: uruchamianie…");
     private string _cpuText = "CPU —";
     private string _memoryText = "RAM —";
@@ -223,6 +224,31 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     /// <summary>Wersja aplikacji pokazywana na pasku stanu.</summary>
     public string AppVersionText => $"{AppInfo.Name} {AppInfo.VersionDisplay}";
+
+    /// <summary>Skrót aktualnie wybranego języka widoczny na przycisku w pasku tytułu.</summary>
+    public string LanguageBadge => LocalizationService.Instance.SelectedLanguage switch
+    {
+        AppLanguage.Polish => "PL",
+        AppLanguage.English => "EN",
+        _ => "AUTO"
+    };
+
+    /// <summary>Pełna nazwa wybranego języka w podpowiedzi przycisku.</summary>
+    public string LanguageToolTip
+    {
+        get
+        {
+            var localization = LocalizationService.Instance;
+            var name = localization.SelectedLanguage switch
+            {
+                AppLanguage.Polish => localization.T("Polski"),
+                AppLanguage.English => "English",
+                _ => localization.T("Systemowy (eksperymentalny)")
+            };
+
+            return localization.T("Język interfejsu") + ": " + name;
+        }
+    }
 
     public event EventHandler<bool>? FullscreenChanged;
     public event EventHandler<bool>? MiniPlayerChanged;
@@ -465,6 +491,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         get => _engineStatusText;
         private set => SetProperty(ref _engineStatusText, value);
+    }
+
+    private void SetEngineStatus(string polishKey)
+    {
+        _engineStatusKey = polishKey;
+        EngineStatusText = LocalizationService.Instance.T(polishKey);
     }
 
     public string CpuText
@@ -1127,6 +1159,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _isScreenshotsEmpty, value);
     }
 
+    /// <summary>Liczba zrzutów ekranu z poprawną formą językową.</summary>
+    public string ScreenshotsCountText => Screenshots.Count == 1
+        ? LocalizationService.Instance.T("1 plik")
+        : LocalizationService.Instance.F("{0} plików", Screenshots.Count);
+
     // ---------------- Pomocnicze ----------------
 
     private void Observe(Task task)
@@ -1170,6 +1207,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     {
         OnAllPropertiesChanged();
         RefreshStatusText();
+        EngineStatusText = LocalizationService.Instance.T(_engineStatusKey);
         _ = RefreshAudioTracksAsync();
         _ = RefreshSubtitleOptionsAsync(keepSelection: true);
     }

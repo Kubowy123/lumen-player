@@ -21,7 +21,7 @@ public sealed partial class MainViewModel
     private bool _isPreTranscribing;
     private bool _preTranscriptionIndeterminate;
     private double _preTranscriptionProgress;
-    private string _preTranscriptionStatusText = "Gotowe do przygotowania";
+    private string _preTranscriptionStatusText = LocalizationService.Instance.T("Gotowe do przygotowania");
     private string _preTranscriptionDetailText = LocalizationService.Instance.T("Napisy z całego materiału można przygotować przed odtwarzaniem.");
     private string _preTranscriptionPreview = string.Empty;
     private int _preTranscriptionSegmentCount;

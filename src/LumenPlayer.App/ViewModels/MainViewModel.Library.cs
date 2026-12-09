@@ -873,6 +873,7 @@ public sealed partial class MainViewModel
             }
 
             IsScreenshotsEmpty = Screenshots.Count == 0;
+            OnPropertyChanged(nameof(ScreenshotsCountText));
         }
         catch (Exception ex)
         {

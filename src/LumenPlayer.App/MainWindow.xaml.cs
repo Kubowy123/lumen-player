@@ -367,6 +367,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        var current = LocalizationService.ToStorage(LocalizationService.Instance.SelectedLanguage);
+        foreach (var item in menu.Items)
+        {
+            if (item is MenuItem { Tag: string tag } menuItem)
+            {
+                menuItem.IsChecked = string.Equals(tag, current, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
         menu.PlacementTarget = button;
         menu.Placement = PlacementMode.Bottom;
         menu.IsOpen = true;
@@ -389,6 +398,7 @@ public partial class MainWindow : Window
         _services.Settings.UiLanguage = LocalizationService.ToStorage(language);
         _services.SaveSettings();
         _vm.RefreshLocalization();
+        _vm.ShowToast(LocalizationService.Instance.T("Język interfejsu został zmieniony."), osd: false);
     }
 
     // ---------------------------------------------------------------

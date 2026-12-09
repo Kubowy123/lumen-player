@@ -35,7 +35,7 @@ public sealed partial class MainViewModel
 
         if (_services.MpvPath is null)
         {
-            EngineStatusText = LocalizationService.Instance.T("Brak pliku mpv.exe");
+            SetEngineStatus("Brak pliku mpv.exe");
             SetStatus(PlaybackStatus.Error, LocalizationService.Instance.T("Nie znaleziono silnika mpv"));
             ShowToast(LocalizationService.Instance.T("Nie znaleziono mpv.exe — umieść go w folderze „mpv” obok aplikacji."), osd: false);
             return;
@@ -101,7 +101,7 @@ public sealed partial class MainViewModel
             _engine = engine;
             _engineSoftwareFallback = forceSoftware;
             await ApplyLoopModeAsync();
-            EngineStatusText = forceSoftware ? "mpv: dekodowanie programowe" : "mpv: gotowy";
+            SetEngineStatus(forceSoftware ? "mpv: dekodowanie programowe" : "mpv: gotowy");
             _logger.Info($"Silnik mpv gotowy (hwdec: {options.HardwareDecoding}).");
             return true;
         }
@@ -110,11 +110,11 @@ public sealed partial class MainViewModel
             _logger.Error("Nie udało się uruchomić silnika mpv.", ex);
             if (!forceSoftware)
             {
-                EngineStatusText = LocalizationService.Instance.T("mpv: próba dekodowania programowego…");
+                SetEngineStatus("mpv: próba dekodowania programowego…");
                 return await StartEngineAsync(forceSoftware: true);
             }
 
-            EngineStatusText = LocalizationService.Instance.T("Silnik mpv niedostępny");
+            SetEngineStatus("Silnik mpv niedostępny");
             SetStatus(PlaybackStatus.Error, LocalizationService.Instance.T("Silnik mpv nie działa"));
             ShowToast(LocalizationService.Instance.F("Nie można uruchomić mpv: {0}", ex.Message), osd: false);
             return false;
@@ -703,9 +703,7 @@ public sealed partial class MainViewModel
                 await LoadPathCoreAsync(path, _currentIndex, position, wasPlaying, false, false);
             }
 
-            EngineStatusText = started
-                ? LocalizationService.Instance.T("mpv: gotowy")
-                : LocalizationService.Instance.T("Silnik mpv niedostępny");
+            SetEngineStatus(started ? "mpv: gotowy" : "Silnik mpv niedostępny");
         }
         finally
         {

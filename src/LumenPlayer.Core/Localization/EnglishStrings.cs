@@ -284,6 +284,8 @@ internal static class EnglishStrings
             ["Język interfejsu został zmieniony."] = "The interface language has been changed.",
             ["Polski (zalecany)"] = "Polish (recommended)",
             ["Angielski"] = "English",
+            ["1 plik"] = "1 file",
+            ["{0} plików"] = "{0} files",
 
             // ---------------- Komunikaty i błędy aplikacji ----------------
             ["Gotowy"] = "Ready",
