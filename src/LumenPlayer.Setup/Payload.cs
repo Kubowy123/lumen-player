@@ -44,7 +44,9 @@ internal sealed class Payload : IDisposable
 
             if (stream.Length < FooterSize)
             {
-                error = "Plik instalatora jest niekompletny (brak danych instalacyjnych).";
+                error = SetupText.T(
+                    "Plik instalatora jest niekompletny (brak danych instalacyjnych).",
+                    "The installer file is incomplete (missing installation data).");
                 stream.Dispose();
                 return null;
             }
@@ -55,8 +57,11 @@ internal sealed class Payload : IDisposable
 
             if (!footer.AsSpan(0, MagicBytes.Length).SequenceEqual(MagicBytes))
             {
-                error = "Ten plik nie zawiera danych instalacyjnych Lumen Player. " +
-                        "Użyj pełnego instalatora (LumenPlayer-Setup.exe).";
+                error = SetupText.T(
+                    "Ten plik nie zawiera danych instalacyjnych Lumen Player. " +
+                    "Użyj pełnego instalatora (LumenPlayer-Setup.exe).",
+                    "This file does not contain Lumen Player installation data. " +
+                    "Use the full installer (LumenPlayer-Setup.exe).");
                 stream.Dispose();
                 return null;
             }
@@ -64,7 +69,9 @@ internal sealed class Payload : IDisposable
             var length = BitConverter.ToInt64(footer, MagicBytes.Length);
             if (length <= 0 || length > stream.Length - FooterSize)
             {
-                error = "Dane instalacyjne są uszkodzone (nieprawidłowy rozmiar).";
+                error = SetupText.T(
+                    "Dane instalacyjne są uszkodzone (nieprawidłowy rozmiar).",
+                    "The installation data is corrupted (invalid size).");
                 stream.Dispose();
                 return null;
             }
@@ -74,7 +81,9 @@ internal sealed class Payload : IDisposable
         catch (Exception ex)
         {
             stream?.Dispose();
-            error = "Nie można odczytać pliku instalatora: " + ex.Message;
+            error = SetupText.T(
+                "Nie można odczytać pliku instalatora: ",
+                "Cannot read the installer file: ") + ex.Message;
             return null;
         }
     }
@@ -95,7 +104,9 @@ internal sealed class Payload : IDisposable
             var chunk = stream.Read(buffer, read, buffer.Length - read);
             if (chunk <= 0)
             {
-                throw new EndOfStreamException("Nieoczekiwany koniec pliku instalatora.");
+                throw new EndOfStreamException(SetupText.T(
+                    "Nieoczekiwany koniec pliku instalatora.",
+                    "Unexpected end of the installer file."));
             }
 
             read += chunk;

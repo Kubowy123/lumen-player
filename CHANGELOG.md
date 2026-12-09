@@ -11,6 +11,10 @@ Wcześniejsze wydania używały schematu `1.x.y`.
 - Zmiana języka działa **bez restartu** — interfejs i komunikaty odświeżają się na żywo.
 - Przetłumaczono panele, Ustawienia, odtwarzacz, napisy, transkrypcję, motywy,
   presety equalizera, skróty i komunikaty o aktualizacjach.
+- **Instalator w ciemnym stylu Lumen Player** — dopasowuje motyw i akcent do
+  ustawień aplikacji, ma ciemny pasek tytułu i zaokrąglone karty.
+- **Dwujęzyczny instalator (PL/EN)** z przełącznikiem w nagłówku i automatycznym
+  wyborem języka aplikacji lub systemu.
 - Dodano **angielską wersję README** (`README.en.md`).
 
 ## 26.3.1

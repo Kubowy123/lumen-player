@@ -47,7 +47,9 @@ internal static class InstallEngine
         if (!entries.Any(entry => string.Equals(entry.FullName.Replace('\\', '/'), ProductInfo.ExecutableName,
                 StringComparison.OrdinalIgnoreCase)))
         {
-            throw new InvalidOperationException("Dane instalacyjne nie zawierają pliku LumenPlayer.exe.");
+            throw new InvalidOperationException(SetupText.T(
+                "Dane instalacyjne nie zawierają pliku LumenPlayer.exe.",
+                "The installation data does not contain LumenPlayer.exe."));
         }
 
         var totalBytes = entries.Sum(entry => entry.Length);
@@ -58,13 +60,18 @@ internal static class InstallEngine
                                  Directory.EnumerateFileSystemEntries(installDirectory).Any();
         if (hasExistingContent && !isExistingInstallation)
         {
-            throw new InvalidOperationException(
+            throw new InvalidOperationException(SetupText.T(
                 "Wybrany folder nie jest pusty i nie zawiera rozpoznanej instalacji Lumen Player. " +
                 "Dla bezpieczeństwa instalator nie usunie znajdujących się tam plików. " +
-                "Wybierz pusty folder albo poprzednią instalację Lumen Player.");
+                "Wybierz pusty folder albo poprzednią instalację Lumen Player.",
+                "The selected folder is not empty and does not contain a recognized Lumen Player " +
+                "installation. For safety, the installer will not delete the files there. " +
+                "Choose an empty folder or a previous Lumen Player installation."));
         }
 
-        progress?.Report(new InstallProgress(0, "Przygotowywanie folderu instalacji…"));
+        progress?.Report(new InstallProgress(0, SetupText.T(
+            "Przygotowywanie folderu instalacji…",
+            "Preparing the installation folder…")));
         PrepareDirectory(installDirectory, allowCleanup: isExistingInstallation);
 
         var extracted = 0L;
@@ -98,16 +105,20 @@ internal static class InstallEngine
             if (percent != lastPercent)
             {
                 lastPercent = percent;
-                progress?.Report(new InstallProgress(percent, $"Kopiowanie plików… {percent}%"));
+                progress?.Report(new InstallProgress(percent, SetupText.T(
+                    $"Kopiowanie plików… {percent}%",
+                    $"Copying files… {percent}%")));
             }
         }
 
         if (!File.Exists(executablePath))
         {
-            throw new InvalidOperationException("Po rozpakowaniu nie znaleziono LumenPlayer.exe.");
+            throw new InvalidOperationException(SetupText.T(
+                "Po rozpakowaniu nie znaleziono LumenPlayer.exe.",
+                "LumenPlayer.exe was not found after extraction."));
         }
 
-        progress?.Report(new InstallProgress(84, "Tworzenie skrótów…"));
+        progress?.Report(new InstallProgress(84, SetupText.T("Tworzenie skrótów…", "Creating shortcuts…")));
         if (options.CreateStartMenuShortcut)
         {
             ShortcutService.Create(ShortcutService.StartMenuShortcutPath, executablePath);
@@ -127,8 +138,12 @@ internal static class InstallEngine
         }
 
         progress?.Report(new InstallProgress(90, options.RegisterAssociations
-            ? "Rejestrowanie skojarzeń plików i miniatur…"
-            : "Usuwanie starych skojarzeń plików…"));
+            ? SetupText.T(
+                "Rejestrowanie skojarzeń plików i miniatur…",
+                "Registering file associations and thumbnails…")
+            : SetupText.T(
+                "Usuwanie starych skojarzeń plików…",
+                "Removing old file associations…")));
 
         try
         {
@@ -145,15 +160,21 @@ internal static class InstallEngine
         {
             SetupLog.Write("Nie udało się zarejestrować skojarzeń: " + ex);
             throw new InvalidOperationException(
-                "Aplikacja została rozpakowana, ale nie udało się zarejestrować skojarzeń plików: " + ex.Message,
+                SetupText.T(
+                    "Aplikacja została rozpakowana, ale nie udało się zarejestrować skojarzeń plików: ",
+                    "The app was extracted, but file associations could not be registered: ") + ex.Message,
                 ex);
         }
 
-        progress?.Report(new InstallProgress(96, "Rejestrowanie w panelu sterowania…"));
+        progress?.Report(new InstallProgress(96, SetupText.T(
+            "Rejestrowanie w panelu sterowania…",
+            "Registering in Control Panel…")));
         ShellRegistrar.RegisterUninstallEntry(installDirectory, executablePath, totalBytes);
         ShellNotifications.NotifyAssociationsChanged();
 
-        progress?.Report(new InstallProgress(100, "Instalacja zakończona."));
+        progress?.Report(new InstallProgress(100, SetupText.T(
+            "Instalacja zakończona.",
+            "Installation complete.")));
         SetupLog.Write("Instalacja zakończona pomyślnie.");
 
         if (options.LaunchAfterInstall)
@@ -179,7 +200,9 @@ internal static class InstallEngine
     {
         if (string.IsNullOrWhiteSpace(path))
         {
-            throw new ArgumentException("Nie wybrano folderu instalacji.");
+            throw new ArgumentException(SetupText.T(
+                "Nie wybrano folderu instalacji.",
+                "No installation folder was selected."));
         }
 
         var full = Path.GetFullPath(Environment.ExpandEnvironmentVariables(path.Trim().Trim('"')));
@@ -189,7 +212,9 @@ internal static class InstallEngine
                 root.TrimEnd(Path.DirectorySeparatorChar),
                 StringComparison.OrdinalIgnoreCase))
         {
-            throw new ArgumentException("Nie można instalować bezpośrednio w katalogu głównym dysku.");
+            throw new ArgumentException(SetupText.T(
+                "Nie można instalować bezpośrednio w katalogu głównym dysku.",
+                "Cannot install directly in a drive root."));
         }
 
         full = full.TrimEnd(Path.DirectorySeparatorChar);
@@ -205,15 +230,19 @@ internal static class InstallEngine
         {
             if (IsSameOrChildPath(full, protectedDirectory))
             {
-                throw new ArgumentException(
+                throw new ArgumentException(SetupText.T(
                     "Nie można instalować w folderach systemowych ani Program Files. " +
-                    "Wybierz folder użytkownika, np. %LOCALAPPDATA%\\Programs\\Lumen Player.");
+                    "Wybierz folder użytkownika, np. %LOCALAPPDATA%\\Programs\\Lumen Player.",
+                    "Cannot install in system folders or Program Files. " +
+                    "Choose a user folder, for example %LOCALAPPDATA%\\Programs\\Lumen Player."));
             }
         }
 
         if (full.Length > 240)
         {
-            throw new ArgumentException("Ścieżka instalacji jest zbyt długa.");
+            throw new ArgumentException(SetupText.T(
+                "Ścieżka instalacji jest zbyt długa.",
+                "The installation path is too long."));
         }
 
         return full;
@@ -295,8 +324,9 @@ internal static class InstallEngine
 
         if (running.Count > 0)
         {
-            throw new InvalidOperationException(
-                "Lumen Player jest uruchomiony. Zamknij odtwarzacz i uruchom instalator ponownie.");
+            throw new InvalidOperationException(SetupText.T(
+                "Lumen Player jest uruchomiony. Zamknij odtwarzacz i uruchom instalator ponownie.",
+                "Lumen Player is running. Close the player and run the installer again."));
         }
     }
 
@@ -312,9 +342,11 @@ internal static class InstallEngine
 
         if (!allowCleanup || !IsExistingInstallation(directory))
         {
-            throw new InvalidOperationException(
-                "Folder instalacji nie jest pusty i nie został rozpoznany jako istniejąca instalacja Lumen Player. " +
-                "Jego zawartość nie zostanie usunięta.");
+            throw new InvalidOperationException(SetupText.T(
+                "Folder instalacji nie jest pusty i nie został rozpoznany jako istniejąca instalacja " +
+                "Lumen Player. Jego zawartość nie zostanie usunięta.",
+                "The installation folder is not empty and was not recognized as an existing Lumen " +
+                "Player installation. Its contents will not be deleted."));
         }
 
         SetupLog.Write($"Czyszczenie poprzedniej instalacji Lumen Player ({items.Count} pozycji).");
@@ -335,8 +367,12 @@ internal static class InstallEngine
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 throw new InvalidOperationException(
-                    $"Nie można usunąć pliku „{Path.GetFileName(item)}”. " +
-                    "Zamknij programy korzystające z tego folderu i spróbuj ponownie.", ex);
+                    SetupText.T(
+                        $"Nie można usunąć pliku „{Path.GetFileName(item)}”. " +
+                        "Zamknij programy korzystające z tego folderu i spróbuj ponownie.",
+                        $"Cannot delete the file “{Path.GetFileName(item)}”. " +
+                        "Close programs using this folder and try again."),
+                    ex);
             }
         }
     }
@@ -346,14 +382,18 @@ internal static class InstallEngine
         var relative = entryName.Replace('/', Path.DirectorySeparatorChar);
         if (Path.IsPathRooted(relative))
         {
-            throw new InvalidOperationException("Dane instalacyjne zawierają nieprawidłową ścieżkę.");
+            throw new InvalidOperationException(SetupText.T(
+                "Dane instalacyjne zawierają nieprawidłową ścieżkę.",
+                "The installation data contains an invalid path."));
         }
 
         var destination = Path.GetFullPath(Path.Combine(root, relative));
         var prefix = root.TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         if (!destination.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
         {
-            throw new InvalidOperationException("Dane instalacyjne próbują zapisać plik poza folderem instalacji.");
+            throw new InvalidOperationException(SetupText.T(
+                "Dane instalacyjne próbują zapisać plik poza folderem instalacji.",
+                "The installation data tries to write a file outside the installation folder."));
         }
 
         return destination;
@@ -372,10 +412,13 @@ internal static class InstallEngine
             var drive = new DriveInfo(root);
             if (drive.IsReady && drive.AvailableFreeSpace < requiredBytes + 200L * 1024 * 1024)
             {
-                throw new InvalidOperationException(
+                throw new InvalidOperationException(SetupText.T(
                     $"Za mało miejsca na dysku {drive.Name}. " +
                     $"Wymagane: {FormatSize(requiredBytes + 200L * 1024 * 1024)}, " +
-                    $"dostępne: {FormatSize(drive.AvailableFreeSpace)}.");
+                    $"dostępne: {FormatSize(drive.AvailableFreeSpace)}.",
+                    $"Not enough space on drive {drive.Name}. " +
+                    $"Required: {FormatSize(requiredBytes + 200L * 1024 * 1024)}, " +
+                    $"available: {FormatSize(drive.AvailableFreeSpace)}."));
             }
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or SecurityException)

@@ -53,6 +53,10 @@ A `SHA256.txt` checksum is published next to the installer. The installer:
 - registers video thumbnail previews in File Explorer,
 - adds an entry to “Apps & features”.
 
+The installer is bilingual (PL/EN) — switch the language in the header; by
+default it follows the app or Windows language. Its look matches the theme and
+accent colour chosen in Lumen Player.
+
 The installer is not code-signed — SmartScreen may show a warning
 (More info → Run anyway).
 

@@ -51,7 +51,9 @@ internal sealed class InstallerOptions
                 case "--directory":
                     if (i + 1 >= args.Count)
                     {
-                        options.Error = "Brak ścieżki po parametrze " + argument + ".";
+                        options.Error = SetupText.T(
+                            "Brak ścieżki po parametrze ",
+                            "Missing path after parameter ") + argument + ".";
                         return options;
                     }
 
@@ -68,7 +70,7 @@ internal sealed class InstallerOptions
                     }
                     else if (!argument.StartsWith('/') && !argument.StartsWith('-'))
                     {
-                        options.Error = "Nieznany parametr: " + argument;
+                        options.Error = SetupText.T("Nieznany parametr: ", "Unknown parameter: ") + argument;
                         return options;
                     }
 

@@ -6,20 +6,6 @@ internal static class Program
 {
     private const string MutexName = @"Local\LumenPlayerSetup";
 
-    private const string HelpText =
-        "Lumen Player — instalator\n\n" +
-        "Użycie:\n" +
-        "  LumenPlayer-Setup.exe [opcje]\n\n" +
-        "Opcje:\n" +
-        "  /S, --silent              instalacja bez okna (dla skryptów)\n" +
-        "  /DIR=ŚCIEŻKA              własny folder instalacji\n" +
-        "  --no-desktop-shortcut     bez skrótu na pulpicie\n" +
-        "  --no-start-menu-shortcut  bez skrótu w menu Start\n" +
-        "  --no-associations         bez rejestrowania skojarzeń plików\n" +
-        "  --launch                  uruchom aplikację po instalacji\n" +
-        "  /?, --help                ta pomoc\n\n" +
-        "Instalacja odbywa się dla bieżącego użytkownika i nie wymaga uprawnień administratora.";
-
     [STAThread]
     private static int Main(string[] args)
     {
@@ -27,10 +13,12 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
 
+        LumenTheme.Load();
+
         var options = InstallerOptions.Parse(args);
         if (options.ShowHelp)
         {
-            MessageBox.Show(HelpText, ProductInfo.Name + " — instalator",
+            MessageBox.Show(BuildHelpText(), DialogTitle,
                 MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 0;
         }
@@ -40,7 +28,7 @@ internal static class Program
             SetupLog.Write(options.Error);
             if (!options.Silent)
             {
-                MessageBox.Show(options.Error, ProductInfo.Name + " — instalator",
+                MessageBox.Show(options.Error, DialogTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
@@ -52,8 +40,13 @@ internal static class Program
         {
             if (!options.Silent)
             {
-                MessageBox.Show("Instalator Lumen Player jest już uruchomiony.",
-                    ProductInfo.Name + " — instalator", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(
+                    SetupText.T(
+                        "Instalator Lumen Player jest już uruchomiony.",
+                        "The Lumen Player installer is already running."),
+                    DialogTitle,
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Information);
             }
 
             return 3;
@@ -65,7 +58,7 @@ internal static class Program
             SetupLog.Write(payloadError);
             if (!options.Silent)
             {
-                MessageBox.Show(payloadError, ProductInfo.Name + " — instalator",
+                MessageBox.Show(payloadError, DialogTitle,
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
 
@@ -80,6 +73,35 @@ internal static class Program
         Application.Run(new InstallerForm(payload, options));
         return Environment.ExitCode;
     }
+
+    private static string DialogTitle =>
+        ProductInfo.Name + SetupText.T(" — instalator", " — installer");
+
+    private static string BuildHelpText() => SetupText.T(
+        "Lumen Player — instalator\n\n" +
+        "Użycie:\n" +
+        "  LumenPlayer-Setup.exe [opcje]\n\n" +
+        "Opcje:\n" +
+        "  /S, --silent              instalacja bez okna (dla skryptów)\n" +
+        "  /DIR=ŚCIEŻKA              własny folder instalacji\n" +
+        "  --no-desktop-shortcut     bez skrótu na pulpicie\n" +
+        "  --no-start-menu-shortcut  bez skrótu w menu Start\n" +
+        "  --no-associations         bez rejestrowania skojarzeń plików\n" +
+        "  --launch                  uruchom aplikację po instalacji\n" +
+        "  /?, --help                ta pomoc\n\n" +
+        "Instalacja odbywa się dla bieżącego użytkownika i nie wymaga uprawnień administratora.",
+        "Lumen Player — installer\n\n" +
+        "Usage:\n" +
+        "  LumenPlayer-Setup.exe [options]\n\n" +
+        "Options:\n" +
+        "  /S, --silent              install without a window (for scripts)\n" +
+        "  /DIR=PATH                 custom installation folder\n" +
+        "  --no-desktop-shortcut     no desktop shortcut\n" +
+        "  --no-start-menu-shortcut  no Start menu shortcut\n" +
+        "  --no-associations         do not register file associations\n" +
+        "  --launch                  launch the app after installation\n" +
+        "  /?, --help                this help\n\n" +
+        "Installation is per user and requires no administrator rights.");
 
     private static int RunSilent(Payload payload, InstallerOptions options)
     {

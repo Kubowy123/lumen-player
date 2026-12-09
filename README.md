@@ -53,6 +53,10 @@ Obok instalatora publikowany jest `SHA256.txt` z sumą kontrolną. Instalator:
 - rejestruje podgląd miniatur wideo w Eksploratorze,
 - dodaje wpis w „Aplikacje i funkcje”.
 
+Instalator jest dwujęzyczny (PL/EN) — język można przełączyć w nagłówku,
+a domyślnie wybierany jest język aplikacji lub systemu Windows. Wygląd
+instalatora dopasowuje się do motywu i koloru akcentu wybranych w Lumen Player.
+
 Instalator nie jest podpisany certyfikatem — SmartScreen może pokazać
 ostrzeżenie (Więcej informacji → Uruchom mimo to).
 
