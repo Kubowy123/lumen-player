@@ -409,7 +409,21 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
                 OnPropertyChanged(nameof(VolumeGlyph));
                 if (_engine is { IsRunning: true })
                 {
-                    Observe(_engine.SetVolumeAsync(clamped));
+                    if (HasMedia &&
+                        Math.Abs(
+                            MpvAudioGraphBuilder.GetLimiterCeiling(clamped) -
+                            MpvAudioGraphBuilder.GetLimiterCeiling(_lastAudioGraphVolume)) > 0.002)
+                    {
+                        // Sufit limitatora zależy od końcowego wzmocnienia mpv (>100%).
+                        // Najpierw przebudowujemy graf z nowym sufitem, a dopiero potem
+                        // zmieniamy głośność mpv (robi to ApplyAudioGraphAsync), żeby
+                        // przez chwilę nie grał stary, zbyt wysoki sufit.
+                        ScheduleEqApply();
+                    }
+                    else
+                    {
+                        Observe(_engine.SetVolumeAsync(clamped));
+                    }
                 }
 
                 _services.Settings.Volume = clamped;

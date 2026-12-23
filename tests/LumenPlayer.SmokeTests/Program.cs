@@ -127,12 +127,29 @@ try
     Section("Equalizer na zmiksowanym dźwięku");
     var eq = EqFilterBuilder.Build(3.0, [0, 2, -3, 0, 4, 0, 0, 0, 0, 0], EqPresetLibrary.DefaultFrequencies.ToList());
     Check("filtr EQ zbudowany", eq is not null && eq.Contains("equalizer=f=62.5") && eq.Contains("volume=3dB"), eq);
-    if (eq is not null)
+    var combinedGraph = MpvAudioGraphBuilder.Build(
+        [new AudioMixTrack(1, 1.0), new AudioMixTrack(2, 0.8), new AudioMixTrack(3, 0.6)],
+        eqPreampDb: 12.0,
+        eqGains: [12, 12, 12, 12, 12, 12, 12, 12, 12, 12],
+        eqFrequencies: EqPresetLibrary.DefaultFrequencies,
+        volumePercent: 130);
+    Check("jeden graf: miks, EQ i limitator",
+        combinedGraph is not null && combinedGraph.Contains("amix=inputs=3") &&
+        combinedGraph.Contains("equalizer=f=62.5") && combinedGraph.Contains("limit=0.4324"),
+        combinedGraph);
+    if (combinedGraph is not null)
     {
-        await engine.SetAudioFilterAsync(eq);
-        await Task.Delay(400);
-        var af = await engine.GetPropertyAsync("af");
-        Check("mpv przyjął equalizer", af is not null && af.Value.ToString().Contains("equalizer"));
+        await engine.SetAudioFilterAsync(null);
+        await engine.SetAudioGraphAsync(combinedGraph);
+        await engine.SetVolumeAsync(130);
+        await Task.Delay(500);
+        var appliedGraph = MpvJson.ToStringValue(await engine.GetPropertyAsync("lavfi-complex"));
+        Check("mpv przyjął graf z EQ i limitatorem", appliedGraph == combinedGraph);
+        var af = MpvJson.ToStringValue(await engine.GetPropertyAsync("af"));
+        Check("af pozostaje puste", string.IsNullOrEmpty(af) || af == "[]", af);
+        await engine.SetAudioFilterAsync(null);
+        await engine.SetAudioGraphAsync(null);
+        await engine.SetVolumeAsync(80);
     }
 
     Section("Filtry obrazu i zoom (właściwości mpv)");

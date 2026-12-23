@@ -12,7 +12,7 @@ Interfejs jest dostępny po polsku i angielsku, z eksperymentalnym trybem język
 systemowego. Wszystkie funkcje działają lokalnie — bez chmury i bez wysyłania
 materiałów do sieci.
 
-> **Wersja 26.4.0** · Windows 10/11 x64 · C# / .NET 10 / WPF · mpv
+> **Wersja 26.4.1** · Windows 10/11 x64 · C# / .NET 10 / WPF · mpv
 >
 > Status: projekt w aktywnym rozwoju. Historia wydań: [CHANGELOG.md](CHANGELOG.md).
 
@@ -40,7 +40,7 @@ Najnowszy instalator znajduje się w [zakładce Releases](../../releases/latest)
 Plik ma postać:
 
 ```text
-LumenPlayer-26.4.0-<etykieta>-Setup.exe
+LumenPlayer-26.4.1-<etykieta>-Setup.exe
 ```
 
 Obok instalatora publikowany jest `SHA256.txt` z sumą kontrolną. Instalator:
@@ -63,7 +63,7 @@ ostrzeżenie (Więcej informacji → Uruchom mimo to).
 Tryb cichy:
 
 ```powershell
-LumenPlayer-26.4.0-<etykieta>-Setup.exe /S /DIR="D:\Apps\Lumen Player"
+LumenPlayer-26.4.1-<etykieta>-Setup.exe /S /DIR="D:\Apps\Lumen Player"
 ```
 
 Log instalacji: `%TEMP%\LumenPlayer-Setup.log`.

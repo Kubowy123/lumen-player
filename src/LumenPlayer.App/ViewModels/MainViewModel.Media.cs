@@ -16,6 +16,8 @@ public sealed partial class MainViewModel
     private double _panDragAccumX;
     private double _panDragAccumY;
     private Size _panViewport = new(1280, 720);
+    private readonly SemaphoreSlim _audioGraphGate = new(1, 1);
+    private double _lastAudioGraphVolume = 100;
 
     public string AudioTrackSummary
     {
@@ -152,31 +154,62 @@ public sealed partial class MainViewModel
         OnPropertyChanged(nameof(HasAudioTracks));
     }
 
+    private async Task ApplyAudioGraphAsync()
+    {
+        if (_engine is not { IsRunning: true }) return;
+
+        await _audioGraphGate.WaitAsync();
+        try
+        {
+            if (_engine is not { IsRunning: true }) return;
+
+            var enabled = AudioTracks.Where(t => t.IsEnabled).ToList();
+            if (enabled.Count == 0)
+            {
+                await _engine.SetAudioFilterAsync(null);
+                await _engine.SetAudioGraphAsync(null);
+                await _engine.SetAudioTrackAsync(null);
+            }
+            else
+            {
+                var gains = EqEnabled ? EqBands.Select(b => b.Gain).ToArray() : null;
+                var frequencies = EqEnabled ? EqBands.Select(b => b.Frequency).ToArray() : null;
+                var graph = MpvAudioGraphBuilder.Build(
+                    enabled.Select(t => new AudioMixTrack(t.TrackId, t.Volume)),
+                    EqEnabled ? EqPreamp : 0,
+                    gains,
+                    frequencies,
+                    Volume);
+
+                // Najpierw czyścimy ewentualny stary łańcuch af, żeby mpv nigdy nie
+                // zestawił jednocześnie af i lavfi-complex z tymi samymi filtrami.
+                await _engine.SetAudioFilterAsync(null);
+                await _engine.SetAudioGraphAsync(graph);
+                if (graph is null)
+                {
+                    await _engine.SetAudioTrackAsync(enabled[0].TrackId);
+                }
+            }
+
+            // Głośność ustawiamy dopiero po grafie z aktualnym sufitem limitatora.
+            // Dzięki temu podnoszenie głośności powyżej 100% nigdy nie trafia na
+            // chwilę ze starym, zbyt wysoko ustawionym sufitem.
+            await _engine.SetVolumeAsync(Volume);
+            _lastAudioGraphVolume = Volume;
+        }
+        finally
+        {
+            _audioGraphGate.Release();
+        }
+    }
+
     private async Task ApplyAudioMixAsync(bool save)
     {
         if (_engine is not { IsRunning: true }) return;
 
         try
         {
-            var enabled = AudioTracks.Where(t => t.IsEnabled).ToList();
-            if (enabled.Count == 0)
-            {
-                await _engine.SetAudioGraphAsync(null);
-                await _engine.SetAudioTrackAsync(null);
-            }
-            else if (enabled.Count == 1 && Math.Abs(enabled[0].Volume - 1.0) < 0.0005)
-            {
-                await _engine.SetAudioGraphAsync(null);
-                await _engine.SetAudioTrackAsync(enabled[0].TrackId);
-            }
-            else
-            {
-                var graph = MpvAudioGraphBuilder.Build(
-                    enabled.Select(t => new AudioMixTrack(t.TrackId, t.Volume)));
-                await _engine.SetAudioGraphAsync(graph);
-            }
-
-            await ApplyEqAsync();
+            await ApplyAudioGraphAsync();
 
             if (save && Settings.RememberAudioTracks && _currentPath is not null)
             {
@@ -247,18 +280,12 @@ public sealed partial class MainViewModel
 
         try
         {
-            var filter = EqEnabled
-                ? EqFilterBuilder.Build(
-                    EqPreamp,
-                    EqBands.Select(b => b.Gain).ToArray(),
-                    EqBands.Select(b => b.Frequency).ToArray())
-                : null;
-            await _engine.SetAudioFilterAsync(filter);
             Settings.EqEnabled = EqEnabled;
             Settings.EqPreampDb = EqPreamp;
             Settings.EqGains = EqBands.Select(b => b.Gain).ToArray();
             Settings.EqFrequencies = EqBands.Select(b => b.Frequency).ToArray();
             Settings.EqPresetName = SelectedEqPreset?.Name ?? "Własny";
+            await ApplyAudioGraphAsync();
             ScheduleSave();
         }
         catch (Exception ex)

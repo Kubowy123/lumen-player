@@ -737,7 +737,7 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock Text="{loc:Translate Text='Wersja'}" Style="{StaticResource SectionLabel}" />
-                                            <TextBlock x:Name="VersionText" Text="{loc:Translate Text='Lumen Player 26.4.0'}" Style="{StaticResource ValueText}" />
+                                            <TextBlock x:Name="VersionText" Text="{loc:Translate Text='Lumen Player 26.4.1'}" Style="{StaticResource ValueText}" />
                                         </StackPanel>
                                         <StackPanel Grid.Column="1">
                                             <TextBlock Text="{loc:Translate Text='Silnik'}" Style="{StaticResource SectionLabel}" />

@@ -1031,7 +1031,11 @@ public sealed partial class MainViewModel
         ShowToast("Odtwarzanie zatrzymane", osd: false);
     }
 
-    public async Task SeekToAsync(double seconds)
+    public Task SeekToAsync(double seconds) => SeekToAsync(seconds, showOsd: true);
+
+    public Task ScrubSeekAsync(double seconds, bool showOsd = false) => SeekToAsync(seconds, showOsd);
+
+    private async Task SeekToAsync(double seconds, bool showOsd)
     {
         if (!HasMedia) return;
         var target = Math.Clamp(seconds, 0, Duration > 0 ? Duration : seconds);
@@ -1052,7 +1056,11 @@ public sealed partial class MainViewModel
         try
         {
             await _engine.SeekAsync(target);
-            await _engine.ShowTextAsync(TimeFormatter.FormatDuration(target), 700);
+            if (showOsd)
+            {
+                await _engine.ShowTextAsync(TimeFormatter.FormatDuration(target), 700);
+            }
+
             _transcription?.NotifySeek(target);
         }
         catch (Exception ex)

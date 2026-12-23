@@ -3,6 +3,26 @@
 Numeracja wydań: **ROK.UPDATE.FIX** (np. `26.4.0` = rok 2026, czwarta aktualizacja, bez poprawek).
 Wcześniejsze wydania używały schematu `1.x.y`.
 
+## 26.4.1
+
+- Poprawione **przewijanie na pasku postępu** — naciśnięcie w dowolnym miejscu
+  osi czasu od razu przewija materiał i przechwytuje wskaźnik, więc można od
+  razu przeciągać i swobodnie szukać pozycji bez puszczania przycisku. Działa
+  podczas odtwarzania, na pauzie i po zakończeniu materiału.
+- Poprawiony **dźwięk przy ponownym odtworzeniu na maksymalnych ustawieniach**
+  — equalizer, miks ścieżek i limitator trafiają teraz do jednego grafu
+  `lavfi-complex`, a `af` pozostaje puste. Kończy to podwójne nakładanie filtrów
+  po zakończeniu i ponownym wczytaniu pliku (EQ +12 dB, ścieżka 200%, głośność
+  130%), które powodowało przesterowanie.
+- **Limitator dopasowany do głośności** — powyżej 100% sufit jest obniżany
+  proporcjonalnie do wzmocnienia mpv (przy 130% ok. 0,4324), a nowy graf jest
+  ustawiany przed podniesieniem głośności. Nawet bez EQ wysoka głośność jest
+  zabezpieczona przed twardym clippingiem.
+- Poprawione **strzałki na listach rozwijanych** — gdy fokus ma lista wyboru
+  (np. preset equalizera albo prędkość odtwarzania), klawisze strzałek zmieniają
+  wybór na liście, zamiast zmieniać główną głośność lub przewijać materiał.
+- Zaktualizowana wersja aplikacji.
+
 ## 26.4.0
 
 - **Przełączanie języka interfejsu**: polski i angielski, wybierane z menu

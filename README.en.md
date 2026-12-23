@@ -12,7 +12,7 @@ The interface is available in Polish and English, with an experimental system
 language mode. Everything runs locally — no cloud, and no media is sent over
 the network.
 
-> **Version 26.4.0** · Windows 10/11 x64 · C# / .NET 10 / WPF · mpv
+> **Version 26.4.1** · Windows 10/11 x64 · C# / .NET 10 / WPF · mpv
 >
 > Status: active development. Release history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -40,7 +40,7 @@ The latest installer is available in the
 [Releases section](../../releases/latest). The file name looks like:
 
 ```text
-LumenPlayer-26.4.0-<label>-Setup.exe
+LumenPlayer-26.4.1-<label>-Setup.exe
 ```
 
 A `SHA256.txt` checksum is published next to the installer. The installer:
@@ -63,7 +63,7 @@ The installer is not code-signed — SmartScreen may show a warning
 Silent mode:
 
 ```powershell
-LumenPlayer-26.4.0-<label>-Setup.exe /S /DIR="D:\Apps\Lumen Player"
+LumenPlayer-26.4.1-<label>-Setup.exe /S /DIR="D:\Apps\Lumen Player"
 ```
 
 Install log: `%TEMP%\LumenPlayer-Setup.log`.

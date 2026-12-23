@@ -43,6 +43,9 @@ public partial class MainWindow : Window
     private UpdateRelease? _startupUpdate;
     private bool _startupUpdateBusy;
     private bool _startupUpdateDismissed;
+    private bool _seekPointerDown;
+    private double _seekGrabOffsetX;
+    private DateTime _lastScrubSeekUtc = DateTime.MinValue;
 
     public MainWindow(MainViewModel viewModel, AppServices services)
     {
@@ -50,6 +53,23 @@ public partial class MainWindow : Window
         _services = services;
         InitializeComponent();
         DataContext = _vm;
+
+        // Pasek postępu obsługujemy w całości ręcznie: kliknięcie natychmiast ustawia
+        // pozycję i przechwytuje wskaźnik, więc od razu można przeciągać i swobodnie
+        // przewijać bez puszczania przycisku myszy.
+        SeekSlider.AddHandler(
+            PreviewMouseLeftButtonDownEvent,
+            new MouseButtonEventHandler(SeekSlider_PreviewMouseLeftButtonDown),
+            handledEventsToo: true);
+        SeekSlider.AddHandler(
+            PreviewMouseLeftButtonUpEvent,
+            new MouseButtonEventHandler(SeekSlider_PreviewMouseLeftButtonUp),
+            handledEventsToo: true);
+        SeekSlider.AddHandler(
+            PreviewMouseMoveEvent,
+            new MouseEventHandler(SeekSlider_PreviewMouseMove),
+            handledEventsToo: true);
+        SeekSlider.LostMouseCapture += SeekSlider_LostMouseCapture;
 
         TitleBar.Visibility = Visibility.Visible;
         _savedTitleBarHeight = 48;
@@ -759,6 +779,15 @@ public partial class MainWindow : Window
     {
         if (Keyboard.FocusedElement is TextBoxBase) return;
 
+        // Gdy lista rozwijana ma fokus, strzałki i klawisze nawigacji zmieniają
+        // wybór na liście (np. preset equalizera albo prędkość). Nie mogą wtedy
+        // wywoływać globalnych skrótów głośności/przewijania.
+        if (Keyboard.FocusedElement is ComboBox or ComboBoxItem &&
+            e.Key is Key.Up or Key.Down or Key.Home or Key.End or Key.PageUp or Key.PageDown)
+        {
+            return;
+        }
+
         if (_vm.HandleKey(e.Key == Key.System ? e.SystemKey : e.Key, Keyboard.Modifiers))
         {
             e.Handled = true;
@@ -767,22 +796,109 @@ public partial class MainWindow : Window
 
     private void SeekSlider_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
+        if (e.ChangedButton != MouseButton.Left || !_vm.HasMedia) return;
+        if (SeekSlider.Maximum <= SeekSlider.Minimum || SeekSlider.ActualWidth <= 0) return;
+
+        var position = e.GetPosition(SeekSlider);
+        var clickedThumb = FindAncestor<Thumb>(e.OriginalSource as DependencyObject) is not null;
+        _seekGrabOffsetX = clickedThumb ? position.X - SeekValueToPixel(SeekSlider.Value) : 0;
+        _seekPointerDown = true;
         _vm.BeginSeek();
+
+        if (clickedThumb)
+        {
+            // Chwytamy kciuk bez skoku jego położenia.
+            _lastScrubSeekUtc = DateTime.MinValue;
+        }
+        else
+        {
+            var target = SeekValueFromPixel(position.X);
+            SeekSlider.Value = target;
+            _lastScrubSeekUtc = DateTime.UtcNow;
+            _ = _vm.ScrubSeekAsync(target, showOsd: true);
+        }
+
+        SeekSlider.CaptureMouse();
+        e.Handled = true;
     }
 
-    private async void SeekSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void SeekSlider_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        if (!_seekPointerDown || e.ChangedButton != MouseButton.Left) return;
+        var target = SeekValueFromPixel(e.GetPosition(SeekSlider).X - _seekGrabOffsetX);
+        e.Handled = true;
+        FinishSeekScrub(target);
+    }
+
+    private void SeekSlider_PreviewMouseMove(object sender, MouseEventArgs e)
+    {
+        if (!_seekPointerDown) return;
+        var target = SeekValueFromPixel(e.GetPosition(SeekSlider).X - _seekGrabOffsetX);
+        if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            // Przycisk puszczony poza kontrolką (zgubione zdarzenie up) — kończymy przewijanie.
+            FinishSeekScrub(target);
+            return;
+        }
+
+        if (Math.Abs(SeekSlider.Value - target) > 0.0001)
+        {
+            SeekSlider.Value = target;
+        }
+
+        if ((DateTime.UtcNow - _lastScrubSeekUtc).TotalMilliseconds >= 110)
+        {
+            _lastScrubSeekUtc = DateTime.UtcNow;
+            _ = _vm.ScrubSeekAsync(target, showOsd: false);
+        }
+
+        e.Handled = true;
+    }
+
+    private void FinishSeekScrub(double target)
+    {
+        _seekPointerDown = false;
+        if (SeekSlider.IsMouseCaptured)
+        {
+            SeekSlider.ReleaseMouseCapture();
+        }
+
+        if (Math.Abs(SeekSlider.Value - target) > 0.0001)
+        {
+            SeekSlider.Value = target;
+        }
+
+        _ = _vm.EndSeekAsync();
+    }
+
+    private async void SeekSlider_LostMouseCapture(object sender, MouseEventArgs e)
+    {
+        if (!_seekPointerDown) return;
+        _seekPointerDown = false;
         await _vm.EndSeekAsync();
     }
 
-    private void SeekSlider_DragStarted(object sender, DragStartedEventArgs e)
+    private double SeekValueFromPixel(double pixelX)
     {
-        _vm.BeginSeek();
+        var minimum = SeekSlider.Minimum;
+        var maximum = SeekSlider.Maximum;
+        if (maximum <= minimum) return minimum;
+
+        var track = SeekSlider.Template?.FindName("PART_Track", SeekSlider) as Track;
+        var thumbWidth = track?.Thumb?.ActualWidth ?? 14;
+        var usable = Math.Max(1, SeekSlider.ActualWidth - thumbWidth);
+        var ratio = Math.Clamp((pixelX - thumbWidth / 2) / usable, 0, 1);
+        return minimum + ratio * (maximum - minimum);
     }
 
-    private async void SeekSlider_DragCompleted(object sender, DragCompletedEventArgs e)
+    private double SeekValueToPixel(double value)
     {
-        await _vm.EndSeekAsync();
+        var track = SeekSlider.Template?.FindName("PART_Track", SeekSlider) as Track;
+        var thumbWidth = track?.Thumb?.ActualWidth ?? 14;
+        var usable = Math.Max(1, SeekSlider.ActualWidth - thumbWidth);
+        var range = Math.Max(0.0001, SeekSlider.Maximum - SeekSlider.Minimum);
+        var ratio = Math.Clamp((value - SeekSlider.Minimum) / range, 0, 1);
+        return thumbWidth / 2 + ratio * usable;
     }
 
     private async void PlaylistList_MouseDoubleClick(object sender, MouseButtonEventArgs e)

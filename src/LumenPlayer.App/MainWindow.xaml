@@ -1469,11 +1469,8 @@
                                    Width="52" VerticalAlignment="Center" />
                         <Grid Grid.Column="1" Margin="8,0">
                             <Slider x:Name="SeekSlider" Style="{StaticResource LumenSlider}"
-                                    Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position, Mode=TwoWay}"
-                                    PreviewMouseLeftButtonDown="SeekSlider_PreviewMouseLeftButtonDown"
-                                    PreviewMouseLeftButtonUp="SeekSlider_PreviewMouseLeftButtonUp"
-                                    Thumb.DragStarted="SeekSlider_DragStarted"
-                                    Thumb.DragCompleted="SeekSlider_DragCompleted" />
+                                    IsMoveToPointEnabled="False"
+                                    Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position, Mode=TwoWay}" />
                             <infra:TimelineLoopMarkers Margin="0,-1"
                                                        Start="{Binding AbLoopStart}"
                                                        End="{Binding AbLoopEnd}"
